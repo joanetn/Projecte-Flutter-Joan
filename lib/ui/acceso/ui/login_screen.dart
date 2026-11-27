@@ -2,20 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../../core/ui/button.dart';
 import '../../core/ui/main_shell_screen.dart';
+import '../../core/ui/tema_app.dart';
 import 'registro_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     this.modoOscuro = false,
-    this.escalaTexto = 1,
+    this.escalaTexto = 1.0,
     this.onPreferenciasActualizadas,
   });
 
   final bool modoOscuro;
   final double escalaTexto;
-  final void Function(bool modoOscuro, double escalaTexto)?
-      onPreferenciasActualizadas;
+  final void Function(bool modoOscuro, double escalaTexto)? onPreferenciasActualizadas;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -26,30 +26,43 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _ocultarContrasena = true;
 
   void _entrar() {
-    if (_formKey.currentState!.validate()) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => MainShellScreen(
-            modoOscuro: widget.modoOscuro,
-            escalaTexto: widget.escalaTexto,
-            onPreferenciasActualizadas:
-                widget.onPreferenciasActualizadas ?? (_, _) {},
-            onCerrarSesion: () {
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
-            },
-          ),
+    if (!_formKey.currentState!.validate()) return;
+    if (!mounted) return;
+    // Guardamos el navigator antes de cualquier posible desmontaje
+    final nav = Navigator.of(context);
+    nav.pushReplacement(
+      MaterialPageRoute(
+        builder: (ctx) => MainShellScreen(
+          modoOscuro: widget.modoOscuro,
+          escalaTexto: widget.escalaTexto,
+          onPreferenciasActualizadas:
+              widget.onPreferenciasActualizadas ?? (_, __) {},
+          // El callback de logout navega desde ctx (el contexto de MainShellScreen),
+          // no desde el contexto de LoginScreen que ya estará desmontado.
+          onCerrarSesion: () {
+            Navigator.of(ctx).pushAndRemoveUntil(
+              MaterialPageRoute(
+                builder: (_) => LoginScreen(
+                  modoOscuro: widget.modoOscuro,
+                  escalaTexto: widget.escalaTexto,
+                  onPreferenciasActualizadas:
+                      widget.onPreferenciasActualizadas,
+                ),
+              ),
+              (route) => false,
+            );
+          },
         ),
-      );
-    }
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final esOscuro = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: const Color.fromRGBO(246, 243, 236, 1),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -57,42 +70,55 @@ class _LoginScreenState extends State<LoginScreen> {
             padding: const EdgeInsets.all(24),
             children: [
               const SizedBox(height: 32),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color.fromRGBO(54, 76, 92, 1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Icon(
-                  Icons.meeting_room_outlined,
-                  color: Colors.white,
-                  size: 42,
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: esOscuro
+                        ? AppColores.colorPrincipalOscuro
+                        : AppColores.colorPrincipal,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Icon(
+                    Icons.meeting_room_outlined,
+                    color: Colors.white,
+                    size: 42,
+                  ),
                 ),
               ),
               const SizedBox(height: 28),
-              const Text(
+              Text(
                 'Bienvenido',
-                style: TextStyle(
-                  color: Color.fromRGBO(35, 51, 62, 1),
-                  fontSize: 30,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.bold,
+                  color: esOscuro
+                      ? Colors.white
+                      : AppColores.colorPrincipalOscuro,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Accede para descubrir espacios para tus planes.',
-                style: TextStyle(color: Color.fromRGBO(105, 111, 113, 1)),
+              Text(
+                'Accede para descubrir espacios y simular reservas.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: esOscuro
+                      ? Colors.white70
+                      : AppColores.textoSecundario,
+                ),
               ),
               const SizedBox(height: 32),
               TextFormField(
                 keyboardType: TextInputType.emailAddress,
-                decoration: _decoracion('Correo electrónico', Icons.email_outlined),
+                decoration: _decoracion(
+                    context, 'Correo electrónico', Icons.email_outlined),
                 validator: _campoObligatorio,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 obscureText: _ocultarContrasena,
                 decoration: _decoracion(
+                  context,
                   'Contraseña',
                   Icons.lock_outline,
                   IconButton(
@@ -121,9 +147,13 @@ class _LoginScreenState extends State<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text(
+                  Text(
                     '¿No tienes cuenta?',
-                    style: TextStyle(color: Color.fromRGBO(105, 111, 113, 1)),
+                    style: TextStyle(
+                      color: esOscuro
+                          ? Colors.white70
+                          : AppColores.textoSecundario,
+                    ),
                   ),
                   Boton(
                     texto: 'Regístrate',
@@ -139,11 +169,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Acceso de demostración: no se comprueban credenciales reales.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color.fromRGBO(105, 111, 113, 1),
+                  color: esOscuro
+                      ? Colors.white60
+                      : AppColores.textoSecundario,
                   fontSize: 12,
                 ),
               ),
@@ -154,21 +186,39 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  InputDecoration _decoracion(String etiqueta, IconData icono, [Widget? sufijo]) {
+  InputDecoration _decoracion(
+    BuildContext context,
+    String etiqueta,
+    IconData icono, [
+    Widget? sufijo,
+  ]) {
+    final theme = Theme.of(context);
+    final esOscuro = theme.brightness == Brightness.dark;
+
     return InputDecoration(
       labelText: etiqueta,
       prefixIcon: Icon(icono),
       suffixIcon: sufijo,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: esOscuro
+          ? const Color.fromRGBO(50, 55, 58, 1)
+          : AppColores.superficieBlanca,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
+        borderSide: BorderSide(
+          color: esOscuro ? Colors.transparent : AppColores.bordes,
+        ),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(
+          color: esOscuro ? Colors.transparent : AppColores.bordes,
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(
-          color: Color.fromRGBO(190, 150, 82, 1),
+          color: AppColores.colorSecundario,
           width: 2,
         ),
       ),

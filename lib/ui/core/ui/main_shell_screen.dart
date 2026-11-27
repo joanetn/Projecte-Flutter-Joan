@@ -16,8 +16,7 @@ class MainShellScreen extends StatefulWidget {
   final VoidCallback onCerrarSesion;
   final bool modoOscuro;
   final double escalaTexto;
-  final void Function(bool modoOscuro, double escalaTexto)
-      onPreferenciasActualizadas;
+  final void Function(bool modoOscuro, double escalaTexto) onPreferenciasActualizadas;
 
   @override
   State<MainShellScreen> createState() => _MainShellScreenState();
@@ -26,20 +25,42 @@ class MainShellScreen extends StatefulWidget {
 class _MainShellScreenState extends State<MainShellScreen> {
   int _indice = 0;
 
+  void _irAMisReservas() {
+    setState(() {
+      _indice = 1;
+    });
+  }
+
+  void _cerrarSesion() {
+    // Navegamos desde aquí donde el widget sigue montado, no desde LoginScreen
+    widget.onCerrarSesion();
+  }
+
   @override
   Widget build(BuildContext context) {
     final pantallas = [
-      EspaciosScreen(key: ValueKey(_indice)),
-      MisReservasScreen(key: ValueKey(_indice)),
+      EspaciosScreen(
+        key: const PageStorageKey('pantalla_espacios'),
+        onNavegarMisReservas: _irAMisReservas,
+      ),
+      MisReservasScreen(
+        key: const PageStorageKey('pantalla_mis_reservas'),
+        onRefreshRequested: () {},
+      ),
       PerfilScreen(
-        onCerrarSesion: widget.onCerrarSesion,
+        key: const PageStorageKey('pantalla_perfil'),
+        onCerrarSesion: _cerrarSesion,
         modoOscuro: widget.modoOscuro,
         escalaTexto: widget.escalaTexto,
         onPreferenciasActualizadas: widget.onPreferenciasActualizadas,
       ),
     ];
+
     return Scaffold(
-      body: pantallas[_indice],
+      body: IndexedStack(
+        index: _indice,
+        children: pantallas,
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _indice,
         onDestinationSelected: (indice) {

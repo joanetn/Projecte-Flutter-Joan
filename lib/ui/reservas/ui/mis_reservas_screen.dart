@@ -1,107 +1,98 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/repositories/reservas_repository.dart';
-import '../../../data/services/espacios_local_service.dart';
-import '../../../data/services/reservas_local_service.dart';
-import '../../../data/services/usuarios_local_service.dart';
-import '../../../domain/models/reserva.dart';
+import '../../core/app_contenedor.dart';
+import '../../core/ui/reserva_tarjeta.dart';
+import '../../core/ui/tema_app.dart';
+import '../viewmodel/mis_reservas_viewmodel.dart';
 
-class MisReservasScreen extends StatelessWidget {
-  MisReservasScreen({super.key})
-      : _reservas = ReservasRepository(
-          reservasService: ReservasLocalService(),
-          espaciosService: EspaciosLocalService(),
-          usuariosService: UsuariosLocalService(),
-        ).obtenerPorUsuario('u1');
+class MisReservasScreen extends StatefulWidget {
+  const MisReservasScreen({
+    super.key,
+    this.onRefreshRequested,
+  });
 
-  final List<Reserva> _reservas;
+  final VoidCallback? onRefreshRequested;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color.fromRGBO(246, 243, 236, 1),
-      appBar: AppBar(
-        title: const Text('Mis reservas'),
-        backgroundColor: const Color.fromRGBO(246, 243, 236, 1),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text(
-            'Tus solicitudes',
-            style: TextStyle(
-              color: Color.fromRGBO(35, 51, 62, 1),
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Datos de demostración, no son reservas reales.',
-            style: TextStyle(color: Color.fromRGBO(105, 111, 113, 1)),
-          ),
-          const SizedBox(height: 20),
-          ..._reservas.map((reserva) => _ReservaCard(reserva: reserva)),
-        ],
-      ),
-    );
-  }
+  State<MisReservasScreen> createState() => _MisReservasScreenState();
 }
 
-class _ReservaCard extends StatelessWidget {
-  const _ReservaCard({required this.reserva});
+class _MisReservasScreenState extends State<MisReservasScreen> {
+  late final MisReservasViewModel _viewModel;
 
-  final Reserva reserva;
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = MisReservasViewModel(
+      repository: AppContenedor.instancia.reservasRepository,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant MisReservasScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    widget.onRefreshRequested?.call();
+    _viewModel.cargarReservas();
+  }
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final estado = switch (reserva.estado) {
-      EstadoReserva.confirmada => 'Confirmada',
-      EstadoReserva.pendiente => 'Pendiente',
-      EstadoReserva.cancelada => 'Cancelada',
-    };
-    return Card(
-      color: const Color.fromRGBO(255, 255, 255, 1),
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    reserva.espacio.nombre,
-                    style: const TextStyle(
-                      color: Color.fromRGBO(35, 51, 62, 1),
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                    ),
+    final theme = Theme.of(context);
+    final esOscuro = theme.brightness == Brightness.dark;
+
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) {
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Mis reservas'),
+          ),
+          body: _viewModel.cargando
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: () async {
+                    _viewModel.cargarReservas();
+                  },
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Text(
+                        'Tus reservas solicitadas',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: esOscuro ? Colors.white : AppColores.colorPrincipalOscuro,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Mostrando reservas activas y confirmadas de la demo.',
+                        style: TextStyle(
+                          color: esOscuro ? Colors.white70 : AppColores.textoSecundario,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      if (_viewModel.reservas.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 40),
+                          child: Center(
+                            child: Text('Aún no tienes solicitudes de reserva.'),
+                          ),
+                        )
+                      else
+                        ..._viewModel.reservas.map(
+                          (reserva) => ReservaTarjeta(reserva: reserva),
+                        ),
+                    ],
                   ),
                 ),
-                Chip(
-                  label: Text(estado),
-                  backgroundColor: const Color.fromRGBO(232, 235, 231, 1),
-                ),
-              ],
-            ),
-            Text(reserva.actividad),
-            const SizedBox(height: 8),
-            Text(
-              '${reserva.inicio.day}/${reserva.inicio.month}/${reserva.inicio.year} · '
-              '${reserva.inicio.hour}:00 - ${reserva.fin.hour}:00',
-            ),
-            Text('${reserva.asistentes} asistentes'),
-            const SizedBox(height: 8),
-            Text(
-              '${(reserva.precioTotalCentimos / 100).toStringAsFixed(2)} '
-              '${reserva.moneda}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

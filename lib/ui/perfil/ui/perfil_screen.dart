@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/ui/button.dart';
+import '../../core/ui/tema_app.dart';
+import '../viewmodel/perfil_viewmodel.dart';
 
-class PerfilScreen extends StatelessWidget {
+class PerfilScreen extends StatefulWidget {
   const PerfilScreen({
     super.key,
     required this.onCerrarSesion,
@@ -14,110 +16,234 @@ class PerfilScreen extends StatelessWidget {
   final VoidCallback onCerrarSesion;
   final bool modoOscuro;
   final double escalaTexto;
-  final void Function(bool modoOscuro, double escalaTexto)
-      onPreferenciasActualizadas;
+  final void Function(bool modoOscuro, double escalaTexto) onPreferenciasActualizadas;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color.fromRGBO(246, 243, 236, 1),
-      appBar: AppBar(
-        title: const Text('Perfil y ajustes'),
-        backgroundColor: const Color.fromRGBO(246, 243, 236, 1),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const CircleAvatar(
-            radius: 42,
-            backgroundColor: Color.fromRGBO(54, 76, 92, 1),
-            child: Icon(Icons.person_outline, color: Colors.white, size: 44),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Usuario Demo',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Color.fromRGBO(35, 51, 62, 1),
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const Text(
-            'demo@espacios.local',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Color.fromRGBO(105, 111, 113, 1)),
-          ),
-          const SizedBox(height: 24),
-          Card(
-            color: Theme.of(context).colorScheme.surface,
-            child: Column(
-              children: [
-                SwitchListTile(
-                  secondary: const Icon(Icons.notifications_none),
-                  title: Text('Notificaciones'),
-                  value: true,
-                  onChanged: (_) {},
-                ),
-                SwitchListTile(
-                  secondary: const Icon(Icons.dark_mode_outlined),
-                  title: const Text('Modo oscuro'),
-                  subtitle: const Text('Cambia el contraste de la aplicación'),
-                  value: modoOscuro,
-                  onChanged: (valor) {
-                    onPreferenciasActualizadas(valor, escalaTexto);
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.text_fields),
-                  title: const Text('Tamaño de letra'),
-                  subtitle: Text(_textoEscala(escalaTexto)),
-                ),
-                Slider(
-                  value: escalaTexto,
-                  min: 0.9,
-                  max: 1.3,
-                  divisions: 4,
-                  label: _textoEscala(escalaTexto),
-                  onChanged: (valor) {
-                    onPreferenciasActualizadas(modoOscuro, valor);
-                  },
-                ),
-                const ListTile(
-                  leading: Icon(Icons.language),
-                  title: Text('Idioma'),
-                  subtitle: Text('Español'),
-                ),
-                const ListTile(
-                  leading: Icon(Icons.info_outline),
-                  title: Text('Sobre la aplicación'),
-                  subtitle: Text('Demo de espacios y reservas simuladas'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Boton(
-            texto: 'Cerrar sesión',
-            tipo: TipoBoton.secundario,
-            colorTexto: const Color.fromRGBO(157, 119, 78, 1),
-            colorFondo: const Color.fromRGBO(157, 119, 78, 1),
-            icono: Icons.logout,
-            ancho: double.infinity,
-            onPressed: onCerrarSesion,
-          ),
-        ],
-      ),
+  State<PerfilScreen> createState() => _PerfilScreenState();
+}
+
+class _PerfilScreenState extends State<PerfilScreen> {
+  late final PerfilViewModel _viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = PerfilViewModel(
+      modoOscuroInicial: widget.modoOscuro,
+      escalaTextoInicial: widget.escalaTexto,
+      onCambioPreferencias: widget.onPreferenciasActualizadas,
     );
   }
 
-  String _textoEscala(double escala) {
-    if (escala < 1) {
-      return 'Pequeña';
+  @override
+  void didUpdateWidget(covariant PerfilScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.modoOscuro != widget.modoOscuro) {
+      _viewModel.setModoOscuro(widget.modoOscuro);
     }
-    if (escala > 1) {
-      return 'Grande';
+    if ((oldWidget.escalaTexto - widget.escalaTexto).abs() > 0.001) {
+      _viewModel.setEscalaTexto(widget.escalaTexto);
     }
-    return 'Normal';
+  }
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  String _etiquetaEscala(double valor) {
+    if (valor <= 0.88) return 'Compacto (85%)';
+    if (valor <= 1.05) return 'Normal (100%)';
+    if (valor <= 1.18) return 'Grande (115%)';
+    return 'Muy grande (130%)';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final esOscuro = theme.brightness == Brightness.dark;
+
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) {
+        final escalaActual = _viewModel.escalaTexto;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Perfil y Ajustes'),
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              CircleAvatar(
+                radius: 42,
+                backgroundColor: AppColores.colorPrincipal,
+                child: const Icon(Icons.person_outline, color: Colors.white, size: 44),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Usuario Demo',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: esOscuro ? Colors.white : AppColores.colorPrincipalOscuro,
+                ),
+              ),
+              Text(
+                'demo@espacios.local',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: esOscuro ? Colors.white70 : AppColores.textoSecundario,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Accesibilidad y preferencias',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      secondary: const Icon(
+                        Icons.dark_mode_outlined,
+                        color: AppColores.colorSecundario,
+                      ),
+                      title: const Text('Modo oscuro'),
+                      subtitle: const Text('Ajusta el fondo y el contraste'),
+                      value: _viewModel.modoOscuro,
+                      onChanged: (valor) {
+                        _viewModel.setModoOscuro(valor);
+                      },
+                    ),
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.text_fields,
+                            color: AppColores.colorSecundario,
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Tamaño del texto',
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                Text(
+                                  _etiquetaEscala(escalaActual),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: esOscuro
+                                        ? Colors.white70
+                                        : AppColores.textoSecundario,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.text_decrease),
+                            tooltip: 'Reducir tamaño',
+                            onPressed: _viewModel.puedeDisminuir
+                                ? _viewModel.disminuirEscala
+                                : null,
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.text_increase),
+                            tooltip: 'Aumentar tamaño',
+                            onPressed: _viewModel.puedeAumentar
+                                ? _viewModel.aumentarEscala
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Slider(
+                        value: escalaActual.clamp(0.85, 1.30),
+                        min: 0.85,
+                        max: 1.30,
+                        divisions: 3,
+                        label: _etiquetaEscala(escalaActual),
+                        onChanged: (valor) {
+                          _viewModel.setEscalaTexto(valor);
+                        },
+                      ),
+                    ),
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: esOscuro
+                            ? const Color.fromRGBO(35, 40, 42, 1)
+                            : AppColores.fondoAlternativo,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color.fromRGBO(218, 215, 205, 0.5),
+                        ),
+                      ),
+                      child: Text(
+                        'Vista previa: Este texto se ajusta dinámicamente con la escala elegida (${(escalaActual * 100).toInt()}%).',
+                        style: TextStyle(
+                          fontSize: 14 * escalaActual,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Información general',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Column(
+                  children: const [
+                    ListTile(
+                      leading: Icon(Icons.language, color: AppColores.colorPrincipal),
+                      title: Text('Idioma'),
+                      subtitle: Text('Español (Castellà)'),
+                    ),
+                    Divider(height: 1),
+                    ListTile(
+                      leading: Icon(Icons.info_outline, color: AppColores.colorPrincipal),
+                      title: Text('Sobre la aplicación'),
+                      subtitle: Text('Demo PMDM - Gestión y reserva de espacios simulados'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              Boton(
+                texto: 'Cerrar sesión',
+                tipo: TipoBoton.secundario,
+                colorTexto: AppColores.error,
+                colorFondo: AppColores.error,
+                icono: Icons.logout,
+                ancho: double.infinity,
+                onPressed: () {
+                  Future.microtask(() => widget.onCerrarSesion());
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
