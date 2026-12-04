@@ -28,6 +28,6 @@ class AppContenedor {
   );
 
   late final UsuariosRepository usuariosRepository = UsuariosRepository(
-    service: datosSimuladosService,
+    service: usuariosService,
   );
 }

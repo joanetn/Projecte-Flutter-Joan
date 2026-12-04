@@ -14,10 +14,29 @@ class EspaciosViewModel extends ChangeNotifier {
   List<Espacio> _espacios = [];
   bool _cargando = false;
   String? _error;
+  String _filtroTexto = '';
 
-  List<Espacio> get espacios => _espacios;
+  List<Espacio> get espacios {
+    if (_filtroTexto.trim().isEmpty) return _espacios;
+    final busqueda = _filtroTexto.trim().toLowerCase();
+    return _espacios.where((e) {
+      final nombre = e.nombre.toLowerCase();
+      final ubicacion = e.ubicacion.toLowerCase();
+      final actividades = e.actividades.join(' ').toLowerCase();
+      return nombre.contains(busqueda) ||
+          ubicacion.contains(busqueda) ||
+          actividades.contains(busqueda);
+    }).toList();
+  }
+
   bool get cargando => _cargando;
   String? get error => _error;
+  String get filtroTexto => _filtroTexto;
+
+  void setFiltroTexto(String texto) {
+    _filtroTexto = texto;
+    notifyListeners();
+  }
 
   void cargarEspacios() {
     _cargando = true;

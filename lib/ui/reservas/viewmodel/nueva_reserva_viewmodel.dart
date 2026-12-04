@@ -4,30 +4,14 @@ import '../../../data/repositories/reservas_repository.dart';
 import '../../../domain/models/espacio.dart';
 import '../../../domain/models/reserva.dart';
 import '../../../domain/models/servicio_extra.dart';
+import '../../core/sesion_viewmodel.dart';
 
 class NuevaReservaViewModel extends ChangeNotifier {
   NuevaReservaViewModel({
     required this.espacio,
     required ReservasRepository repository,
   }) : _repository = repository {
-    // Primer día hábil a partir de mañana
-    DateTime manana = DateTime.now().add(const Duration(days: 1));
-    while (!esDiaHabil(manana)) {
-      manana = manana.add(const Duration(days: 1));
-    }
-    _fechaInicio = manana;
-    _fechaFin = manana;
-
-    // Inicializar con valores seguros ANTES de llamar a _recalcularHorarios
-    _horaInicio = 8;
-    _duracion = 1;
-
-    // Ahora sí es seguro recalcular (lee _horaInicio y _duracion)
-    _recalcularHorarios();
-
-    // Ajustar duración por defecto al mínimo razonable dentro del rango
-    final maxDur = (horaCierre - _horaInicio).clamp(1, 8);
-    _duracion = maxDur >= 2 ? 2 : 1;
+    _inicializarValoresPorDefecto();
   }
 
   final Espacio espacio;
@@ -36,45 +20,97 @@ class NuevaReservaViewModel extends ChangeNotifier {
   int horaApertura = 8;
   int horaCierre = 22;
 
-  late DateTime _fechaInicio;
-  late DateTime _fechaFin;
+  late String _actividad;
+  late DateTime _fecha;
   late int _horaInicio;
-  late int _duracion;
-  final Set<String> _serviciosSeleccionados = {};
+  late int _horaFin;
+  late int _asistentes;
+  final Set<String> _extrasSeleccionados = {};
 
-  DateTime get fechaInicio => _fechaInicio;
-  DateTime get fechaFin => _fechaFin;
-  DateTime get fecha => _fechaInicio;
+  // Estado inicial de referencia para comprobar si hay cambios
+  late String _actividadInicial;
+  late DateTime _fechaInicial;
+  late int _horaInicioInicial;
+  late int _horaFinInicial;
+  late int _asistentesInicial;
+  late Set<String> _extrasIniciales;
+
+  // ── Getters ───────────────────────────────────────────────────────
+
+  String get actividad => _actividad;
+  DateTime get fecha => _fecha;
   int get horaInicio => _horaInicio;
-  int get duracion => _duracion;
-  int get horaFin => _horaInicio + _duracion;
+  int get horaFin => _horaFin;
+  int get asistentes => _asistentes;
+  Set<String> get extrasSeleccionados => Set.unmodifiable(_extrasSeleccionados);
 
-  int get numeroDias {
-    final diff = _fechaFin.difference(_fechaInicio).inDays + 1;
-    return diff < 1 ? 1 : diff;
-  }
+  int get duracionHoras => (_horaFin - _horaInicio).clamp(0, 24);
 
-  bool get esMultiDia => numeroDias > 1;
-
-  Set<String> get serviciosSeleccionados =>
-      Set.unmodifiable(_serviciosSeleccionados);
-
-  List<ServicioExtra> get listaServiciosContratados {
+  List<ServicioExtra> get listaExtrasContratados {
     return espacio.serviciosDisponibles
-        .where((s) => _serviciosSeleccionados.contains(s.id))
+        .where((s) => _extrasSeleccionados.contains(s.id))
         .toList();
   }
 
-  int get precioBaseEspacioCentimos =>
-      espacio.precioHoraCentimos * _duracion * numeroDias;
+  // Desglose en céntimos:
+  // tarifa por hora * horas + extras (cada extra cobrado una sola vez)
+  int get precioBaseCentimos => espacio.precioHoraCentimos * duracionHoras;
 
-  int get precioServiciosCentimos {
-    return listaServiciosContratados.fold<int>(
-        0, (total, s) => total + s.precioCentimos * numeroDias);
+  int get precioExtrasCentimos {
+    return listaExtrasContratados.fold<int>(
+        0, (total, s) => total + s.precioCentimos);
   }
 
-  int get precioTotalCentimos =>
-      precioBaseEspacioCentimos + precioServiciosCentimos;
+  int get precioTotalCentimos => precioBaseCentimos + precioExtrasCentimos;
+
+  // ── Inicialización y reset ────────────────────────────────────────
+
+  void _inicializarValoresPorDefecto() {
+    DateTime dia = DateTime.now().add(const Duration(days: 1));
+    while (!esDiaHabil(dia)) {
+      dia = dia.add(const Duration(days: 1));
+    }
+    _fecha = DateTime(dia.year, dia.month, dia.day);
+
+    _actividad = espacio.actividades.isNotEmpty ? espacio.actividades.first : '';
+    _asistentes = 1;
+    _extrasSeleccionados.clear();
+
+    final (ap, ci) = _rangoHorarioPara(_fecha);
+    horaApertura = ap > 0 ? ap : 8;
+    horaCierre = ci < 24 ? ci : 22;
+
+    _horaInicio = horaApertura;
+    _horaFin = (_horaInicio + 1 <= horaCierre) ? _horaInicio + 1 : horaCierre;
+
+    _guardarEstadoInicial();
+  }
+
+  void _guardarEstadoInicial() {
+    _actividadInicial = _actividad;
+    _fechaInicial = _fecha;
+    _horaInicioInicial = _horaInicio;
+    _horaFinInicial = _horaFin;
+    _asistentesInicial = _asistentes;
+    _extrasIniciales = Set.from(_extrasSeleccionados);
+  }
+
+  bool get hayCambios {
+    if (_actividad != _actividadInicial) return true;
+    if (_fecha.year != _fechaInicial.year ||
+        _fecha.month != _fechaInicial.month ||
+        _fecha.day != _fechaInicial.day) return true;
+    if (_horaInicio != _horaInicioInicial) return true;
+    if (_horaFin != _horaFinInicial) return true;
+    if (_asistentes != _asistentesInicial) return true;
+    if (!setEquals(_extrasSeleccionados, _extrasIniciales)) return true;
+    return false;
+  }
+
+  void limpiar() {
+    _inicializarValoresPorDefecto();
+    notifyListeners();
+  }
 
   // ── Horarios y disponibilidad por día ──────────────────────────────
 
@@ -116,29 +152,16 @@ class NuevaReservaViewModel extends ChangeNotifier {
     return (8, 22);
   }
 
-  void _recalcularHorarios() {
-    int maxAp = 0;
-    int minCi = 24;
+  void _recalcularHorariosDia() {
+    final (ap, ci) = _rangoHorarioPara(_fecha);
+    horaApertura = ap > 0 ? ap : 8;
+    horaCierre = ci < 24 ? ci : 22;
 
-    for (int d = 0; d < numeroDias; d++) {
-      final dia = _fechaInicio.add(Duration(days: d));
-      final (ap, ci) = _rangoHorarioPara(dia);
-      if (ci > 0) {
-        if (ap > maxAp) maxAp = ap;
-        if (ci < minCi) minCi = ci;
-      }
-    }
-
-    horaApertura = maxAp > 0 ? maxAp : 8;
-    horaCierre = minCi < 24 ? minCi : 22;
-
-    // Ajustar horaInicio si queda fuera del nuevo rango
     if (_horaInicio < horaApertura || _horaInicio >= horaCierre) {
       _horaInicio = horaApertura;
     }
-    // Ajustar duración si sobrepasa el cierre
-    if (_horaInicio + _duracion > horaCierre) {
-      _duracion = (horaCierre - _horaInicio).clamp(1, 8);
+    if (_horaFin <= _horaInicio || _horaFin > horaCierre) {
+      _horaFin = (_horaInicio + 1 <= horaCierre) ? _horaInicio + 1 : horaCierre;
     }
   }
 
@@ -175,37 +198,48 @@ class NuevaReservaViewModel extends ChangeNotifier {
     return true;
   }
 
-  bool get tieneDiasCerradosEnRango {
-    for (int d = 0; d < numeroDias; d++) {
-      final dia = _fechaInicio.add(Duration(days: d));
-      if (!esDiaHabil(dia)) return true;
-    }
-    return false;
+  // ── Modificadores ──────────────────────────────────────────────────
+
+  void setActividad(String valor) {
+    _actividad = valor;
+    notifyListeners();
   }
 
-  String? get primerDiaCerradoEnRango {
-    final nombresDias = [
-      '',
-      'lunes',
-      'martes',
-      'miércoles',
-      'jueves',
-      'viernes',
-      'sábado',
-      'domingo'
-    ];
-    for (int d = 0; d < numeroDias; d++) {
-      final dia = _fechaInicio.add(Duration(days: d));
-      if (!esDiaHabil(dia)) {
-        return '${nombresDias[dia.weekday]} ${dia.day}/${dia.month}';
-      }
-    }
-    return null;
+  void setFecha(DateTime nueva) {
+    _fecha = DateTime(nueva.year, nueva.month, nueva.day);
+    _recalcularHorariosDia();
+    notifyListeners();
   }
 
-  // ── Lista de horas de inicio válidas ───────────────────────────────
+  void setHoraInicio(int hora) {
+    _horaInicio = hora;
+    if (_horaFin <= _horaInicio) {
+      _horaFin = (_horaInicio + 1 <= horaCierre) ? _horaInicio + 1 : horaCierre;
+    }
+    notifyListeners();
+  }
 
-  /// Horas en las que se puede empezar (mínimo 1h antes del cierre)
+  void setHoraFin(int hora) {
+    _horaFin = hora;
+    notifyListeners();
+  }
+
+  void setAsistentes(int valor) {
+    _asistentes = valor;
+    notifyListeners();
+  }
+
+  void toggleExtra(String extraId) {
+    if (_extrasSeleccionados.contains(extraId)) {
+      _extrasSeleccionados.remove(extraId);
+    } else {
+      _extrasSeleccionados.add(extraId);
+    }
+    notifyListeners();
+  }
+
+  // ── Opciones para selectores en punto ─────────────────────────────
+
   List<int> get horasInicioDisponibles {
     final lista = <int>[];
     for (int h = horaApertura; h < horaCierre; h++) {
@@ -214,7 +248,64 @@ class NuevaReservaViewModel extends ChangeNotifier {
     return lista;
   }
 
-  // ── Detección de solapes con reservas existentes ──────────────────
+  List<int> get horasFinDisponibles {
+    final lista = <int>[];
+    for (int h = _horaInicio + 1; h <= horaCierre; h++) {
+      lista.add(h);
+    }
+    return lista;
+  }
+
+  // ── Validaciones ──────────────────────────────────────────────────
+
+  String? validarFormulario() {
+    if (_actividad.trim().isEmpty) {
+      return 'Debes seleccionar o indicar la actividad del espacio.';
+    }
+
+    final ahora = DateTime.now();
+    final fechaInicioReal = DateTime(
+      _fecha.year,
+      _fecha.month,
+      _fecha.day,
+      _horaInicio,
+      0,
+    );
+
+    // Inicio futuro
+    if (!fechaInicioReal.isAfter(ahora)) {
+      return 'La fecha y hora de inicio debe ser en el futuro.';
+    }
+
+    // Día hábil
+    if (!esDiaHabil(_fecha)) {
+      return 'El espacio permanece cerrado en la fecha seleccionada.';
+    }
+
+    // Mismo día (garantizado al usar un selector de fecha único)
+    // Fin posterior mínimo una hora
+    if (_horaFin <= _horaInicio) {
+      return 'La hora de fin debe ser posterior a la de inicio (mínimo 1 hora).';
+    }
+
+    if (_horaInicio < horaApertura || _horaFin > horaCierre) {
+      return 'El horario permitido para este día es de $horaApertura:00 a $horaCierre:00.';
+    }
+
+    // Asistentes entre 1 y el aforo
+    if (_asistentes < 1 || _asistentes > espacio.aforo) {
+      return 'El número de asistentes debe estar entre 1 y ${espacio.aforo}.';
+    }
+
+    // Comprobar conflicto con reservas existentes
+    if (hayConflicto) {
+      return 'Franja no disponible por conflicto con otra reserva: ${descripcionConflicto()}';
+    }
+
+    return null;
+  }
+
+  // ── Detección de solapes ──────────────────────────────────────────
 
   List<Reserva> _reservasConflictivas() {
     final todasReservas = _repository.obtenerPorEspacio(espacio.id);
@@ -223,24 +314,16 @@ class NuevaReservaViewModel extends ChangeNotifier {
     for (final r in todasReservas) {
       if (r.estado == EstadoReserva.cancelada) continue;
 
-      for (int d = 0; d < numeroDias; d++) {
-        final diaDeseado = _fechaInicio.add(Duration(days: d));
-        if (!esDiaHabil(diaDeseado)) continue;
+      final diaR = DateTime(r.inicio.year, r.inicio.month, r.inicio.day);
+      final diaDeseado = DateTime(_fecha.year, _fecha.month, _fecha.day);
 
-        final diaRInicio =
-            DateTime(r.inicio.year, r.inicio.month, r.inicio.day);
-        final diaRFin = DateTime(r.fin.year, r.fin.month, r.fin.day);
-        final diaSolo =
-            DateTime(diaDeseado.year, diaDeseado.month, diaDeseado.day);
+      if (diaR.isAtSameMomentAs(diaDeseado)) {
+        final hIniExistente = r.inicio.hour;
+        final hFinExistente = r.fin.hour;
 
-        if (!diaSolo.isBefore(diaRInicio) && !diaSolo.isAfter(diaRFin)) {
-          final hInicioExistente = r.inicio.hour;
-          final hFinExistente = r.fin.hour;
-
-          if (_horaInicio < hFinExistente && horaFin > hInicioExistente) {
-            if (!conflictos.contains(r)) {
-              conflictos.add(r);
-            }
+        if (_horaInicio < hFinExistente && _horaFin > hIniExistente) {
+          if (!conflictos.contains(r)) {
+            conflictos.add(r);
           }
         }
       }
@@ -254,112 +337,58 @@ class NuevaReservaViewModel extends ChangeNotifier {
     final conflictos = _reservasConflictivas();
     if (conflictos.isEmpty) return '';
     final r = conflictos.first;
-    final esMismoDia = r.inicio.year == r.fin.year &&
-        r.inicio.month == r.fin.month &&
-        r.inicio.day == r.fin.day;
-    final fechaStr = esMismoDia
-        ? '${r.inicio.day}/${r.inicio.month}/${r.inicio.year}'
-        : '${r.inicio.day}/${r.inicio.month} al ${r.fin.day}/${r.fin.month}';
-    return '"${r.actividad}" ($fechaStr de ${r.inicio.hour.toString().padLeft(2, '0')}:00 a ${r.fin.hour.toString().padLeft(2, '0')}:00)';
+    return '"${r.actividad}" (de ${r.inicio.hour.toString().padLeft(2, '0')}:00 a ${r.fin.hour.toString().padLeft(2, '0')}:00)';
   }
 
-  // ── Setters ───────────────────────────────────────────────────────
+  // ── Crear modelo de borrador sin guardar (para Revisión) ──────────
 
-  void setFechaInicio(DateTime nueva) {
-    _fechaInicio = nueva;
-    if (_fechaFin.isBefore(_fechaInicio)) {
-      _fechaFin = _fechaInicio;
-    }
-    _recalcularHorarios();
-    notifyListeners();
-  }
-
-  void setFechaFin(DateTime nueva) {
-    if (!nueva.isBefore(_fechaInicio)) {
-      _fechaFin = nueva;
-      _recalcularHorarios();
-      notifyListeners();
-    }
-  }
-
-  void setFecha(DateTime fecha) => setFechaInicio(fecha);
-
-  bool esHoraValida(int hora) =>
-      hora >= horaApertura && hora < horaCierre;
-
-  void setHoraInicio(int hora) {
-    if (esHoraValida(hora)) {
-      _horaInicio = hora;
-      if (_horaInicio + _duracion > horaCierre) {
-        _duracion = (horaCierre - _horaInicio).clamp(1, 8);
-      }
-      notifyListeners();
-    }
-  }
-
-  void setDuracion(int duracionHoras) {
-    if (duracionHoras >= 1 && _horaInicio + duracionHoras <= horaCierre) {
-      _duracion = duracionHoras;
-      notifyListeners();
-    }
-  }
-
-  void toggleServicio(String servicioId) {
-    if (_serviciosSeleccionados.contains(servicioId)) {
-      _serviciosSeleccionados.remove(servicioId);
-    } else {
-      _serviciosSeleccionados.add(servicioId);
-    }
-    notifyListeners();
-  }
-
-  bool get franjaValida {
-    if (tieneDiasCerradosEnRango) return false;
-    if (_horaInicio < horaApertura) return false;
-    if (horaFin > horaCierre) return false;
-    if (_duracion < 1) return false;
-    return true;
-  }
-
-  List<int> get duracionesPosibles {
-    final maxHoras = (horaCierre - _horaInicio).clamp(1, 8);
-    return List.generate(maxHoras, (i) => i + 1);
-  }
-
-  // ── Confirmar reserva única (con soporte de varios días) ──────────
-
-  Reserva confirmarReserva({
-    required String actividad,
-    required int asistentes,
-  }) {
+  Reserva construirBorradorReserva() {
     final serviciosNombres =
-        listaServiciosContratados.map((s) => s.nombre).toList();
+        listaExtrasContratados.map((s) => s.nombre).toList();
 
     final inicio = DateTime(
-      _fechaInicio.year,
-      _fechaInicio.month,
-      _fechaInicio.day,
+      _fecha.year,
+      _fecha.month,
+      _fecha.day,
       _horaInicio,
       0,
     );
     final fin = DateTime(
-      _fechaFin.year,
-      _fechaFin.month,
-      _fechaFin.day,
-      horaFin,
+      _fecha.year,
+      _fecha.month,
+      _fecha.day,
+      _horaFin,
       0,
     );
 
-    return _repository.registrarReserva(
-      espacioId: espacio.id,
-      usuarioId: 'u1',
-      actividad: actividad,
+    return Reserva(
+      id: 'borrador-${DateTime.now().millisecondsSinceEpoch}',
+      espacio: espacio,
+      usuario: SesionViewModel.instancia.usuario!,
+      actividad: _actividad,
       inicio: inicio,
       fin: fin,
-      asistentes: asistentes,
+      asistentes: _asistentes,
+      estado: EstadoReserva.pendiente,
       servicios: serviciosNombres,
       precioTotalCentimos: precioTotalCentimos,
       moneda: espacio.moneda,
+    );
+  }
+
+  // ── Guardar definitivamente en el repositorio ─────────────────────
+
+  Reserva guardarReservaConfirmada(Reserva borrador) {
+    return _repository.registrarReserva(
+      espacioId: borrador.espacio.id,
+      usuarioId: borrador.usuario.id,
+      actividad: borrador.actividad,
+      inicio: borrador.inicio,
+      fin: borrador.fin,
+      asistentes: borrador.asistentes,
+      servicios: borrador.servicios,
+      precioTotalCentimos: borrador.precioTotalCentimos,
+      moneda: borrador.moneda,
     );
   }
 }

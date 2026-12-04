@@ -1,22 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../core/sesion_viewmodel.dart';
 import '../../core/ui/button.dart';
+import '../../core/ui/dialogo_confirmacion.dart';
 import '../../core/ui/tema_app.dart';
 import '../viewmodel/perfil_viewmodel.dart';
 
 class PerfilScreen extends StatefulWidget {
   const PerfilScreen({
     super.key,
-    required this.onCerrarSesion,
-    required this.modoOscuro,
-    required this.escalaTexto,
-    required this.onPreferenciasActualizadas,
+    required this.modoOscuroNotifier,
+    required this.escalaTextoNotifier,
   });
 
-  final VoidCallback onCerrarSesion;
-  final bool modoOscuro;
-  final double escalaTexto;
-  final void Function(bool modoOscuro, double escalaTexto) onPreferenciasActualizadas;
+  final ValueNotifier<bool> modoOscuroNotifier;
+  final ValueNotifier<double> escalaTextoNotifier;
 
   @override
   State<PerfilScreen> createState() => _PerfilScreenState();
@@ -29,21 +27,13 @@ class _PerfilScreenState extends State<PerfilScreen> {
   void initState() {
     super.initState();
     _viewModel = PerfilViewModel(
-      modoOscuroInicial: widget.modoOscuro,
-      escalaTextoInicial: widget.escalaTexto,
-      onCambioPreferencias: widget.onPreferenciasActualizadas,
+      modoOscuroInicial: widget.modoOscuroNotifier.value,
+      escalaTextoInicial: widget.escalaTextoNotifier.value,
+      onCambioPreferencias: (modoOscuro, escala) {
+        widget.modoOscuroNotifier.value = modoOscuro;
+        widget.escalaTextoNotifier.value = escala;
+      },
     );
-  }
-
-  @override
-  void didUpdateWidget(covariant PerfilScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.modoOscuro != widget.modoOscuro) {
-      _viewModel.setModoOscuro(widget.modoOscuro);
-    }
-    if ((oldWidget.escalaTexto - widget.escalaTexto).abs() > 0.001) {
-      _viewModel.setEscalaTexto(widget.escalaTexto);
-    }
   }
 
   @override
@@ -59,10 +49,27 @@ class _PerfilScreenState extends State<PerfilScreen> {
     return 'Muy grande (130%)';
   }
 
+  Future<void> _cerrarSesionConConfirmacion() async {
+    final confirmar = await DialogoConfirmacion.mostrar(
+      context: context,
+      titulo: '¿Cerrar sesión?',
+      mensaje: '¿Estás seguro de que deseas salir de tu cuenta? Se cerrará la sesión actual.',
+      etiquetaConfirmar: 'Cerrar sesión',
+      etiquetaCancelar: 'Permanecer conectado',
+      esDestructivo: true,
+      icono: Icons.logout,
+    );
+
+    if (confirmar && mounted) {
+      SesionViewModel.instancia.cerrarSesion();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final esOscuro = theme.brightness == Brightness.dark;
+    final usuario = SesionViewModel.instancia.usuario;
 
     return ListenableBuilder(
       listenable: _viewModel,
@@ -79,19 +86,22 @@ class _PerfilScreenState extends State<PerfilScreen> {
               CircleAvatar(
                 radius: 42,
                 backgroundColor: AppColores.colorPrincipal,
-                child: const Icon(Icons.person_outline, color: Colors.white, size: 44),
+                child: const Icon(Icons.person_outline,
+                    color: Colors.white, size: 44),
               ),
               const SizedBox(height: 12),
               Text(
-                'Usuario Demo',
+                usuario?.nombre ?? 'Usuario Demo',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: esOscuro ? Colors.white : AppColores.colorPrincipalOscuro,
+                  color: esOscuro
+                      ? Colors.white
+                      : AppColores.colorPrincipalOscuro,
                 ),
               ),
               Text(
-                'demo@espacios.local',
+                usuario?.correo ?? 'demo@espacios.local',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: esOscuro ? Colors.white70 : AppColores.textoSecundario,
@@ -116,9 +126,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                       title: const Text('Modo oscuro'),
                       subtitle: const Text('Ajusta el fondo y el contraste'),
                       value: _viewModel.modoOscuro,
-                      onChanged: (valor) {
-                        _viewModel.setModoOscuro(valor);
-                      },
+                      onChanged: _viewModel.setModoOscuro,
                     ),
                     const Divider(height: 1),
                     Padding(
@@ -136,7 +144,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
                               children: [
                                 const Text(
                                   'Tamaño del texto',
-                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.w600),
                                 ),
                                 Text(
                                   _etiquetaEscala(escalaActual),
@@ -175,9 +184,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                         max: 1.30,
                         divisions: 3,
                         label: _etiquetaEscala(escalaActual),
-                        onChanged: (valor) {
-                          _viewModel.setEscalaTexto(valor);
-                        },
+                        onChanged: _viewModel.setEscalaTexto,
                       ),
                     ),
                     Container(
@@ -193,7 +200,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
                         ),
                       ),
                       child: Text(
-                        'Vista previa: Este texto se ajusta dinámicamente con la escala elegida (${(escalaActual * 100).toInt()}%).',
+                        'Vista previa: Este texto se ajusta dinámicamente '
+                        'con la escala elegida (${(escalaActual * 100).toInt()}%).',
                         style: TextStyle(
                           fontSize: 14 * escalaActual,
                           fontStyle: FontStyle.italic,
@@ -204,26 +212,22 @@ class _PerfilScreenState extends State<PerfilScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                'Información general',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Card(
+              const Card(
                 child: Column(
-                  children: const [
+                  children: [
                     ListTile(
-                      leading: Icon(Icons.language, color: AppColores.colorPrincipal),
+                      leading: Icon(Icons.language,
+                          color: AppColores.colorPrincipal),
                       title: Text('Idioma'),
                       subtitle: Text('Español (Castellà)'),
                     ),
                     Divider(height: 1),
                     ListTile(
-                      leading: Icon(Icons.info_outline, color: AppColores.colorPrincipal),
+                      leading: Icon(Icons.info_outline,
+                          color: AppColores.colorPrincipal),
                       title: Text('Sobre la aplicación'),
-                      subtitle: Text('Demo PMDM - Gestión y reserva de espacios simulados'),
+                      subtitle: Text(
+                          'Demo PMDM - Gestión y reserva de espacios simulados'),
                     ),
                   ],
                 ),
@@ -236,9 +240,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                 colorFondo: AppColores.error,
                 icono: Icons.logout,
                 ancho: double.infinity,
-                onPressed: () {
-                  Future.microtask(() => widget.onCerrarSesion());
-                },
+                onPressed: _cerrarSesionConConfirmacion,
               ),
             ],
           ),

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'ui/acceso/ui/login_screen.dart';
+import 'ui/core/app_router.dart';
+import 'ui/core/sesion_viewmodel.dart';
 import 'ui/core/ui/tema_app.dart';
 
 void main() {
@@ -16,46 +17,57 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  bool _modoOscuro = false;
-  double _escalaTexto = 1.0;
+  final _modoOscuroNotifier = ValueNotifier<bool>(false);
+  final _escalaTextoNotifier = ValueNotifier<double>(1.0);
 
-  void _actualizarPreferencias(bool modoOscuro, double escalaTexto) {
-    setState(() {
-      _modoOscuro = modoOscuro;
-      _escalaTexto = escalaTexto;
-    });
+  late final _router = AppRouter.crear(
+    sesion: SesionViewModel.instancia,
+    modoOscuroNotifier: _modoOscuroNotifier,
+    escalaTextoNotifier: _escalaTextoNotifier,
+  );
+
+  @override
+  void dispose() {
+    _modoOscuroNotifier.dispose();
+    _escalaTextoNotifier.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Espacios Demo',
-      debugShowCheckedModeBanner: false,
-      // Localización en español, semana empieza en lunes
-      locale: const Locale('es', 'ES'),
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [
-        Locale('es', 'ES'),
-        Locale('en', 'US'),
-      ],
-      theme: AppTema.crearTema(
-        _modoOscuro ? Brightness.dark : Brightness.light,
-      ),
-      home: LoginScreen(
-        modoOscuro: _modoOscuro,
-        escalaTexto: _escalaTexto,
-        onPreferenciasActualizadas: _actualizarPreferencias,
-      ),
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(_escalaTexto),
-          ),
-          child: child!,
+    return ValueListenableBuilder<bool>(
+      valueListenable: _modoOscuroNotifier,
+      builder: (context, modoOscuro, _) {
+        return ValueListenableBuilder<double>(
+          valueListenable: _escalaTextoNotifier,
+          builder: (context, escalaTexto, _) {
+            return MaterialApp.router(
+              title: 'Espacios Demo',
+              debugShowCheckedModeBanner: false,
+              routerConfig: _router,
+              locale: const Locale('es', 'ES'),
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: const [
+                Locale('es', 'ES'),
+                Locale('en', 'US'),
+              ],
+              theme: AppTema.crearTema(
+                modoOscuro ? Brightness.dark : Brightness.light,
+              ),
+              builder: (context, child) {
+                return MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(escalaTexto),
+                  ),
+                  child: child!,
+                );
+              },
+            );
+          },
         );
       },
     );

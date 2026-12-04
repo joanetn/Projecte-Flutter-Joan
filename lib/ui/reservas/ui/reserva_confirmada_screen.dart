@@ -1,73 +1,129 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../domain/models/reserva.dart';
+import '../../core/app_contenedor.dart';
+import '../../core/sesion_viewmodel.dart';
 import '../../core/ui/button.dart';
 import '../../core/ui/tema_app.dart';
 
-class ReservaConfirmadaScreen extends StatelessWidget {
-  const ReservaConfirmadaScreen({
-    super.key,
-    required this.reserva,
+/// Datos que viajan a la pantalla de revisión
+class RevisionReservaExtra {
+  const RevisionReservaExtra({
+    required this.borrador,
     required this.duracionHoras,
     required this.precioBaseCentimos,
-    required this.precioServiciosCentimos,
-    this.numeroDias = 1,
-    required this.onVolverInicio,
+    required this.precioExtras,
   });
 
-  final Reserva reserva;
+  final Reserva borrador;
   final int duracionHoras;
   final int precioBaseCentimos;
-  final int precioServiciosCentimos;
-  final int numeroDias;
-  final VoidCallback onVolverInicio;
+  final int precioExtras;
+}
+
+class ReservaRevisionScreen extends StatefulWidget {
+  const ReservaRevisionScreen({
+    super.key,
+    required this.datosRevision,
+  });
+
+  final RevisionReservaExtra datosRevision;
+
+  @override
+  State<ReservaRevisionScreen> createState() => _ReservaRevisionScreenState();
+}
+
+class _ReservaRevisionScreenState extends State<ReservaRevisionScreen> {
+  bool _guardando = false;
 
   String _formatFecha(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  void _confirmar() {
+    if (_guardando) return;
+    setState(() => _guardando = true);
+
+    final borrador = widget.datosRevision.borrador;
+    final usuarioActual = SesionViewModel.instancia.usuario;
+
+    // Guardado de una sola reserva en el repositorio a nombre del usuario de sesión
+    final reservaGuardada =
+        AppContenedor.instancia.reservasRepository.registrarReserva(
+      espacioId: borrador.espacio.id,
+      usuarioId: usuarioActual?.id ?? borrador.usuario.id,
+      actividad: borrador.actividad,
+      inicio: borrador.inicio,
+      fin: borrador.fin,
+      asistentes: borrador.asistentes,
+      servicios: borrador.servicios,
+      precioTotalCentimos: borrador.precioTotalCentimos,
+      moneda: borrador.moneda,
+    );
+
+    // Navega directamente a /reservas/:id sustituyendo la ruta de revisión
+    // para que "Atrás" no vuelva a la pantalla de revisión ni repita el envío.
+    context.go(
+      '/reservas/${reservaGuardada.id}',
+      extra: {'recienConfirmada': true},
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final esOscuro = theme.brightness == Brightness.dark;
-
-    final fechaTexto = numeroDias > 1
-        ? '${_formatFecha(reserva.inicio)} al ${_formatFecha(reserva.fin)} ($numeroDias días)'
-        : _formatFecha(reserva.inicio);
+    final r = widget.datosRevision.borrador;
+    final espacio = r.espacio;
+    final duracion = widget.datosRevision.duracionHoras;
+    final precioBase = widget.datosRevision.precioBaseCentimos;
+    final precioExtras = widget.datosRevision.precioExtras;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Confirmación de reserva'),
-        automaticallyImplyLeading: false,
+        leading: BackButton(
+          onPressed: () {
+            // Regresa a la pantalla anterior del formulario conservando los valores
+            context.pop();
+          },
+        ),
+        title: const Text('Revisión de la reserva'),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: const Color.fromRGBO(115, 155, 139, 0.12),
+                color: theme.colorScheme.primaryContainer.withOpacity(0.35),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColores.exito, width: 1.5),
+                border: Border.all(
+                  color: AppColores.colorSecundario,
+                  width: 1.5,
+                ),
               ),
               child: Column(
                 children: [
                   const Icon(
-                    Icons.check_circle,
-                    color: AppColores.exito,
-                    size: 56,
+                    Icons.assignment_outlined,
+                    color: AppColores.colorSecundario,
+                    size: 48,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Text(
-                    '¡Solicitud Registrada!',
-                    style: theme.textTheme.headlineSmall?.copyWith(
+                    'Revisa los datos antes de confirmar',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: esOscuro ? Colors.white : AppColores.colorPrincipalOscuro,
+                      color: esOscuro
+                          ? Colors.white
+                          : AppColores.colorPrincipalOscuro,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Text(
-                    'Esta es una reserva simulada. No se ha realizado ningún cobro real ni bloqueo en sistemas externos.',
+                    'Puedes volver atrás a editar sin perder ningún dato antes de confirmar.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
@@ -77,100 +133,134 @@ class ReservaConfirmadaScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+
+            // Tarjeta de datos de la reserva
             Text(
-              'Resumen de la reserva',
+              'Detalles de la reserva',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _FilaResumen(
-                      etiqueta: 'Espacio:',
-                      valor: reserva.espacio.nombre,
-                      destacado: true,
-                    ),
-                    _FilaResumen(
-                      etiqueta: 'Ubicación:',
-                      valor: reserva.espacio.ubicacion,
-                    ),
-                    _FilaResumen(
-                      etiqueta: 'Actividad:',
-                      valor: reserva.actividad,
-                    ),
-                    _FilaResumen(
+                    _Fila(etiqueta: 'Espacio:', valor: espacio.nombre, destacado: true),
+                    _Fila(etiqueta: 'Ubicación:', valor: espacio.ubicacion),
+                    _Fila(etiqueta: 'Actividad:', valor: r.actividad),
+                    _Fila(
                       etiqueta: 'Asistentes:',
-                      valor: '${reserva.asistentes} personas (aforo máx. ${reserva.espacio.aforo})',
+                      valor: '${r.asistentes} personas (aforo máx. ${espacio.aforo})',
                     ),
-                    const Divider(height: 24),
-                    _FilaResumen(
-                      etiqueta: numeroDias > 1 ? 'Fechas:' : 'Fecha:',
-                      valor: fechaTexto,
-                    ),
-                    _FilaResumen(
+                    const Divider(height: 20),
+                    _Fila(etiqueta: 'Fecha:', valor: _formatFecha(r.inicio)),
+                    _Fila(
                       etiqueta: 'Horario:',
-                      valor: '${reserva.inicio.hour.toString().padLeft(2, '0')}:00 a ${reserva.fin.hour.toString().padLeft(2, '0')}:00${numeroDias > 1 ? ' (cada día)' : ''}',
+                      valor:
+                          '${r.inicio.hour.toString().padLeft(2, '0')}:00 a ${r.fin.hour.toString().padLeft(2, '0')}:00',
                     ),
-                    _FilaResumen(
-                      etiqueta: 'Duración diaria:',
-                      valor: '$duracionHoras hora${duracionHoras == 1 ? '' : 's'} por jornada',
+                    _Fila(
+                      etiqueta: 'Duración:',
+                      valor: '$duracion hora${duracion == 1 ? '' : 's'} exacta${duracion == 1 ? '' : 's'}',
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+
+            // Tarjeta de contacto del local
+            Text(
+              'Contacto y condiciones del local',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Fila(
+                      etiqueta: 'Ubicación:',
+                      valor: espacio.ubicacion,
+                    ),
+                    _Fila(
+                      etiqueta: 'Horario general:',
+                      valor: espacio.horario,
+                    ),
+                    _Fila(
+                      etiqueta: 'Condiciones:',
+                      valor: espacio.condicionesUso,
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: const [
+                        Icon(Icons.contact_mail_outlined, size: 16, color: AppColores.colorSecundario),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Soporte y dudas: administracion@espacios.local',
+                            style: TextStyle(fontSize: 13, color: AppColores.textoSecundario),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Desglose económico
             Text(
               'Desglose económico',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    _FilaEconomica(
-                      concepto: numeroDias > 1
-                          ? 'Alquiler del espacio ($duracionHoras h/día × $numeroDias días)'
-                          : 'Alquiler del espacio ($duracionHoras h)',
-                      importe: '${(precioBaseCentimos / 100).toStringAsFixed(2)} EUR',
+                    _FilaPrecio(
+                      concepto:
+                          'Tarifa por hora (${(espacio.precioHoraCentimos / 100).toStringAsFixed(2)} EUR × $duracion h):',
+                      importe: '${(precioBase / 100).toStringAsFixed(2)} EUR',
                     ),
-                    if (reserva.servicios.isNotEmpty) ...[
+                    if (r.servicios.isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      ...reserva.servicios.map((s) => _FilaEconomica(
-                            concepto: numeroDias > 1
-                                ? 'Servicio extra: $s ($numeroDias días)'
-                                : 'Servicio extra: $s',
+                      ...r.servicios.map((s) => _FilaPrecio(
+                            concepto: 'Extra: $s (pago único)',
                             importe: 'Incluido en extras',
-                            esSecundario: true,
+                            secundario: true,
                           )),
                       const SizedBox(height: 6),
-                      _FilaEconomica(
-                        concepto: 'Subtotal servicios adicionales',
-                        importe: '${(precioServiciosCentimos / 100).toStringAsFixed(2)} EUR',
+                      _FilaPrecio(
+                        concepto: 'Total extras seleccionados:',
+                        importe: '${(precioExtras / 100).toStringAsFixed(2)} EUR',
                       ),
                     ],
-                    const Divider(height: 24),
+                    const Divider(height: 22),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Total simulado:',
+                          'Total a abonar:',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         Text(
-                          '${(reserva.precioTotalCentimos / 100).toStringAsFixed(2)} EUR',
+                          '${(r.precioTotalCentimos / 100).toStringAsFixed(2)} EUR',
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
@@ -185,12 +275,24 @@ class ReservaConfirmadaScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
+
+            // Botón Confirmar
             Boton(
-              texto: 'Volver a Principal',
-              icono: Icons.home_outlined,
+              texto: _guardando ? 'Confirmando reserva...' : 'Confirmar reserva',
+              icono: Icons.check_circle_outline,
               ancho: double.infinity,
-              onPressed: onVolverInicio,
+              onPressed: _guardando ? () {} : _confirmar,
+            ),
+            const SizedBox(height: 10),
+
+            // Botón Volver a editar
+            Boton(
+              texto: 'Volver a editar',
+              tipo: TipoBoton.secundario,
+              icono: Icons.edit_outlined,
+              ancho: double.infinity,
+              onPressed: () => context.pop(),
             ),
           ],
         ),
@@ -199,8 +301,8 @@ class ReservaConfirmadaScreen extends StatelessWidget {
   }
 }
 
-class _FilaResumen extends StatelessWidget {
-  const _FilaResumen({
+class _Fila extends StatelessWidget {
+  const _Fila({
     required this.etiqueta,
     required this.valor,
     this.destacado = false,
@@ -212,21 +314,18 @@ class _FilaResumen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 120,
+            width: 110,
             child: Text(
               etiqueta,
-              style: TextStyle(
+              style: const TextStyle(
                 fontWeight: FontWeight.w600,
-                color: theme.brightness == Brightness.dark
-                    ? Colors.white70
-                    : AppColores.textoSecundario,
+                color: AppColores.textoSecundario,
               ),
             ),
           ),
@@ -245,16 +344,16 @@ class _FilaResumen extends StatelessWidget {
   }
 }
 
-class _FilaEconomica extends StatelessWidget {
-  const _FilaEconomica({
+class _FilaPrecio extends StatelessWidget {
+  const _FilaPrecio({
     required this.concepto,
     required this.importe,
-    this.esSecundario = false,
+    this.secundario = false,
   });
 
   final String concepto;
   final String importe;
-  final bool esSecundario;
+  final bool secundario;
 
   @override
   Widget build(BuildContext context) {
@@ -267,16 +366,16 @@ class _FilaEconomica extends StatelessWidget {
             child: Text(
               concepto,
               style: TextStyle(
-                fontSize: esSecundario ? 12 : 14,
-                color: esSecundario ? AppColores.textoSecundario : null,
+                fontSize: secundario ? 12 : 14,
+                color: secundario ? AppColores.textoSecundario : null,
               ),
             ),
           ),
           Text(
             importe,
             style: TextStyle(
-              fontSize: esSecundario ? 12 : 14,
-              fontWeight: esSecundario ? FontWeight.normal : FontWeight.w600,
+              fontSize: secundario ? 12 : 14,
+              fontWeight: secundario ? FontWeight.normal : FontWeight.w600,
             ),
           ),
         ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../domain/models/reserva.dart';
 import '../../core/ui/tema_app.dart';
@@ -35,9 +36,12 @@ class ReservaTarjeta extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.go('/reservas/${reserva.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -153,6 +157,7 @@ class ReservaTarjeta extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

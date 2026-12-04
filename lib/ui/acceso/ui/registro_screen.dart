@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/app_contenedor.dart';
 import '../../core/ui/button.dart';
+import '../../core/ui/dialogo_confirmacion.dart';
 import '../../core/ui/tema_app.dart';
 
 class RegistroScreen extends StatefulWidget {
@@ -12,33 +15,119 @@ class RegistroScreen extends StatefulWidget {
 
 class _RegistroScreenState extends State<RegistroScreen> {
   final _formKey = GlobalKey<FormState>();
-  bool _ocultarContrasena = true;
-  bool _ocultarConfirmacion = true;
+  final _nombreApellidosController = TextEditingController();
+  final _correoController = TextEditingController();
+  final _confirmacionCorreoController = TextEditingController();
 
-  Future<void> _registrar() async {
-    if (!_formKey.currentState!.validate()) {
+  bool _aceptaCondiciones = false;
+  bool _mostrarErrorCondiciones = false;
+  String? _mensajeErrorCorreoRepetido;
+
+  @override
+  void dispose() {
+    _nombreApellidosController.dispose();
+    _correoController.dispose();
+    _confirmacionCorreoController.dispose();
+    super.dispose();
+  }
+
+  bool get _hayCambios {
+    return _nombreApellidosController.text.isNotEmpty ||
+        _correoController.text.isNotEmpty ||
+        _confirmacionCorreoController.text.isNotEmpty ||
+        _aceptaCondiciones;
+  }
+
+  Future<void> _volverConConfirmacion() async {
+    if (!_hayCambios) {
+      context.go('/acceso');
       return;
     }
 
-    await showDialog<void>(
+    final descartar = await DialogoConfirmacion.mostrar(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Registro completado'),
-          content: const Text(
-            'Tu cuenta se ha creado de forma simulada. '
-            'No se ha guardado ningún usuario real en la base de datos externa.',
-          ),
-          actions: [
-            Boton(
-              texto: 'Volver al login',
-              onPressed: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).pop();
-              },
-            ),
-          ],
-        );
+      titulo: '¿Descartar cambios?',
+      mensaje: 'Has introducido datos en el registro. Si sales ahora, los datos no se guardarán.',
+      etiquetaConfirmar: 'Descartar cambios',
+      etiquetaCancelar: 'Continuar registro',
+      esDestructivo: true,
+      icono: Icons.person_off_outlined,
+    );
+
+    if (descartar && mounted) {
+      context.go('/acceso');
+    }
+  }
+
+  static final RegExp _emailRegExp = RegExp(
+    r'^[a-zA-Z0-9.!#$%&’*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$',
+  );
+
+  String? _validarNombreApellidos(String? valor) {
+    if (valor == null || valor.trim().isEmpty) {
+      return 'El nombre y apellidos son obligatorios';
+    }
+    return null;
+  }
+
+  String? _validarCorreo(String? valor) {
+    if (valor == null || valor.trim().isEmpty) {
+      return 'El correo es obligatorio';
+    }
+    if (!_emailRegExp.hasMatch(valor.trim())) {
+      return 'Introduce un correo con formato válido';
+    }
+    return null;
+  }
+
+  String? _validarConfirmacionCorreo(String? valor) {
+    if (valor == null || valor.trim().isEmpty) {
+      return 'La confirmación del correo es obligatoria';
+    }
+    final correoPrincipal = _correoController.text.trim().toLowerCase();
+    final confirmacion = valor.trim().toLowerCase();
+    if (correoPrincipal != confirmacion) {
+      return 'Los correos electrónicos no coinciden';
+    }
+    return null;
+  }
+
+  void _registrar() {
+    setState(() {
+      _mensajeErrorCorreoRepetido = null;
+      _mostrarErrorCondiciones = !_aceptaCondiciones;
+    });
+
+    final formValido = _formKey.currentState!.validate();
+    if (!formValido || !_aceptaCondiciones) {
+      return;
+    }
+
+    final nombre = _nombreApellidosController.text.trim();
+    final correo = _correoController.text.trim();
+
+    // Comprobar si el correo ya existe
+    final repo = AppContenedor.instancia.usuariosRepository;
+    if (repo.existeCorreo(correo)) {
+      setState(() {
+        _mensajeErrorCorreoRepetido = 'Este correo ya está registrado';
+      });
+      return;
+    }
+
+    // Alta única en el repositorio
+    repo.registrar(
+      nombre: nombre,
+      correo: correo,
+    );
+
+    // Regreso a Acceso con los datos precargados y mensaje de éxito (sin iniciar sesión)
+    context.go(
+      '/acceso',
+      extra: {
+        'nombrePrecargado': nombre,
+        'correoPrecargado': correo,
+        'mensajeExito': 'Cuenta creada. Ya puedes iniciar sesión',
       },
     );
   }
@@ -48,102 +137,141 @@ class _RegistroScreenState extends State<RegistroScreen> {
     final theme = Theme.of(context);
     final esOscuro = theme.brightness == Brightness.dark;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Crear cuenta'),
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text(
-              'Regístrate',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: esOscuro ? Colors.white : AppColores.colorPrincipalOscuro,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Crea una cuenta ficticia para probar la aplicación.',
-              style: TextStyle(
-                color: esOscuro ? Colors.white70 : AppColores.textoSecundario,
-              ),
-            ),
-            const SizedBox(height: 24),
-            TextFormField(
-              decoration: _decoracion(context, 'Nombre completo', Icons.person_outline),
-              validator: _campoObligatorio,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              keyboardType: TextInputType.emailAddress,
-              decoration: _decoracion(
-                context,
-                'Correo electrónico',
-                Icons.email_outlined,
-              ),
-              validator: _campoObligatorio,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              obscureText: _ocultarContrasena,
-              decoration: _decoracion(
-                context,
-                'Contraseña',
-                Icons.lock_outline,
-                IconButton(
-                  onPressed: () {
-                    setState(() {
-                      _ocultarContrasena = !_ocultarContrasena;
-                    });
-                  },
-                  icon: Icon(
-                    _ocultarContrasena
-                        ? Icons.visibility
-                        : Icons.visibility_off,
-                  ),
+    return PopScope(
+      canPop: !_hayCambios,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        await _volverConConfirmacion();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: BackButton(onPressed: _volverConConfirmacion),
+          title: const Text('Crear cuenta'),
+        ),
+        body: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              Text(
+                'Regístrate',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: esOscuro ? Colors.white : AppColores.colorPrincipalOscuro,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              validator: _campoObligatorio,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              obscureText: _ocultarConfirmacion,
-              decoration: _decoracion(
-                context,
-                'Repite la contraseña',
-                Icons.lock_reset_outlined,
-                IconButton(
-                  onPressed: () {
-                    setState(() {
-                      _ocultarConfirmacion = !_ocultarConfirmacion;
-                    });
-                  },
-                  icon: Icon(
-                    _ocultarConfirmacion
-                        ? Icons.visibility
-                        : Icons.visibility_off,
-                  ),
+              const SizedBox(height: 8),
+              Text(
+                'Introduce tus datos para registrarte y poder realizar reservas.',
+                style: TextStyle(
+                  color: esOscuro ? Colors.white70 : AppColores.textoSecundario,
                 ),
               ),
-              validator: _campoObligatorio,
-            ),
-            const SizedBox(height: 28),
-            Boton(
-              texto: 'Registrarme',
-              icono: Icons.person_add_alt_1,
-              ancho: double.infinity,
-              onPressed: _registrar,
-            ),
-            const SizedBox(height: 12),
-            Boton(
-              texto: 'Ya tengo una cuenta',
-              tipo: TipoBoton.texto,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
+              const SizedBox(height: 24),
+
+              if (_mensajeErrorCorreoRepetido != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColores.error.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColores.error),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline,
+                          color: AppColores.error, size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _mensajeErrorCorreoRepetido!,
+                          style: const TextStyle(
+                            color: AppColores.error,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              TextFormField(
+                controller: _nombreApellidosController,
+                decoration: _decoracion(
+                  context,
+                  'Nombre y apellidos *',
+                  Icons.person_outline,
+                ),
+                validator: _validarNombreApellidos,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _correoController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: _decoracion(
+                  context,
+                  'Correo electrónico *',
+                  Icons.email_outlined,
+                ),
+                validator: _validarCorreo,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _confirmacionCorreoController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: _decoracion(
+                  context,
+                  'Confirmación del correo *',
+                  Icons.mark_email_read_outlined,
+                ),
+                validator: _validarConfirmacionCorreo,
+              ),
+              const SizedBox(height: 16),
+
+              // Casilla de condiciones con validación
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _aceptaCondiciones,
+                onChanged: (valor) {
+                  setState(() {
+                    _aceptaCondiciones = valor ?? false;
+                    if (_aceptaCondiciones) {
+                      _mostrarErrorCondiciones = false;
+                    }
+                  });
+                },
+                title: const Text(
+                  'Acepto las condiciones de uso y la política de privacidad *',
+                  style: TextStyle(fontSize: 14),
+                ),
+              ),
+              if (_mostrarErrorCondiciones)
+                const Padding(
+                  padding: EdgeInsets.only(left: 12, bottom: 8),
+                  child: Text(
+                    'Debes aceptar las condiciones para registrarte',
+                    style: TextStyle(color: AppColores.error, fontSize: 12),
+                  ),
+                ),
+
+              const SizedBox(height: 24),
+              Boton(
+                texto: 'Crear cuenta',
+                icono: Icons.person_add_alt_1,
+                ancho: double.infinity,
+                onPressed: _registrar,
+              ),
+              const SizedBox(height: 12),
+              Boton(
+                texto: 'Ya tengo una cuenta',
+                tipo: TipoBoton.texto,
+                onPressed: _volverConConfirmacion,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -185,11 +313,5 @@ class _RegistroScreenState extends State<RegistroScreen> {
         ),
       ),
     );
-  }
-
-  String? _campoObligatorio(String? valor) {
-    return valor == null || valor.trim().isEmpty
-        ? 'Este campo es obligatorio'
-        : null;
   }
 }

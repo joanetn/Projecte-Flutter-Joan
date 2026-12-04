@@ -4,12 +4,16 @@ import '../../../data/repositories/reservas_repository.dart';
 import '../../../domain/models/reserva.dart';
 
 class MisReservasViewModel extends ChangeNotifier {
-  MisReservasViewModel({required ReservasRepository repository})
-      : _repository = repository {
+  MisReservasViewModel({
+    required ReservasRepository repository,
+    required String usuarioId,
+  })  : _repository = repository,
+        _usuarioId = usuarioId {
     cargarReservas();
   }
 
   final ReservasRepository _repository;
+  final String _usuarioId;
 
   List<Reserva> _reservas = [];
   bool _cargando = false;
@@ -21,7 +25,7 @@ class MisReservasViewModel extends ChangeNotifier {
     _cargando = true;
     notifyListeners();
 
-    _reservas = _repository.obtenerPorUsuario('u1');
+    _reservas = _repository.obtenerPorUsuario(_usuarioId);
     _cargando = false;
     notifyListeners();
   }

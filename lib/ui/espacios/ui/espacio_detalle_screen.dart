@@ -1,21 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../domain/models/espacio.dart';
 import '../../core/app_contenedor.dart';
 import '../../core/ui/button.dart';
 import '../../core/ui/tema_app.dart';
 import '../viewmodel/espacio_detalle_viewmodel.dart';
-import '../../reservas/ui/nueva_reserva_screen.dart';
 
 class EspacioDetalleScreen extends StatefulWidget {
   const EspacioDetalleScreen({
     super.key,
     required this.espacio,
-    this.onNavegarMisReservas,
   });
 
   final Espacio espacio;
-  final VoidCallback? onNavegarMisReservas;
 
   @override
   State<EspacioDetalleScreen> createState() => _EspacioDetalleScreenState();
@@ -42,16 +40,7 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
   }
 
   void _irANuevaReserva(Espacio espacio) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => NuevaReservaScreen(
-          espacio: espacio,
-          onReservaCompletada: () {
-            widget.onNavegarMisReservas?.call();
-          },
-        ),
-      ),
-    );
+    context.go('/espacios/${espacio.id}/reservar');
   }
 
   void _mostrarDialogoNuevaOpinion() {

@@ -1,19 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../domain/models/espacio.dart';
 import '../../core/app_contenedor.dart';
 import '../../core/ui/espacio_tarjeta.dart';
 import '../../core/ui/tema_app.dart';
 import '../viewmodel/espacios_viewmodel.dart';
-import 'espacio_detalle_screen.dart';
 
 class EspaciosScreen extends StatefulWidget {
-  const EspaciosScreen({
-    super.key,
-    this.onNavegarMisReservas,
-  });
-
-  final VoidCallback? onNavegarMisReservas;
+  const EspaciosScreen({super.key});
 
   @override
   State<EspaciosScreen> createState() => _EspaciosScreenState();
@@ -21,6 +16,7 @@ class EspaciosScreen extends StatefulWidget {
 
 class _EspaciosScreenState extends State<EspaciosScreen> {
   late final EspaciosViewModel _viewModel;
+  late final TextEditingController _busquedaController;
 
   @override
   void initState() {
@@ -28,10 +24,12 @@ class _EspaciosScreenState extends State<EspaciosScreen> {
     _viewModel = EspaciosViewModel(
       repository: AppContenedor.instancia.espaciosRepository,
     );
+    _busquedaController = TextEditingController(text: _viewModel.filtroTexto);
   }
 
   @override
   void dispose() {
+    _busquedaController.dispose();
     _viewModel.dispose();
     super.dispose();
   }
@@ -60,7 +58,9 @@ class _EspaciosScreenState extends State<EspaciosScreen> {
                       Text(
                         'Espacios disponibles',
                         style: theme.textTheme.headlineSmall?.copyWith(
-                          color: esOscuro ? Colors.white : AppColores.colorPrincipalOscuro,
+                          color: esOscuro
+                              ? Colors.white
+                              : AppColores.colorPrincipalOscuro,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -68,29 +68,70 @@ class _EspaciosScreenState extends State<EspaciosScreen> {
                       Text(
                         'Selecciona un espacio para ver detalles, disponibilidad y reservar.',
                         style: TextStyle(
-                          color: esOscuro ? Colors.white70 : AppColores.textoSecundario,
+                          color: esOscuro
+                              ? Colors.white70
+                              : AppColores.textoSecundario,
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
+
+                      // Campo de búsqueda y filtrado
+                      TextField(
+                        controller: _busquedaController,
+                        decoration: InputDecoration(
+                          hintText: 'Buscar por nombre, ubicación o actividad...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _busquedaController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear),
+                                  onPressed: () {
+                                    _busquedaController.clear();
+                                    _viewModel.setFiltroTexto('');
+                                  },
+                                )
+                              : null,
+                          filled: true,
+                          fillColor: esOscuro
+                              ? const Color.fromRGBO(50, 55, 58, 1)
+                              : AppColores.superficieBlanca,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: esOscuro ? Colors.transparent : AppColores.bordes,
+                            ),
+                          ),
+                        ),
+                        onChanged: (texto) {
+                          _viewModel.setFiltroTexto(texto);
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
                       if (_viewModel.espacios.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(32),
-                          child: Center(child: Text('No hay espacios disponibles')),
+                        Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Center(
+                            child: Column(
+                              children: [
+                                const Icon(Icons.search_off, size: 48, color: Colors.grey),
+                                const SizedBox(height: 12),
+                                Text(
+                                  _viewModel.filtroTexto.isNotEmpty
+                                      ? 'No se encontraron espacios que coincidan con "${_viewModel.filtroTexto}"'
+                                      : 'No hay espacios disponibles',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                          ),
                         )
                       else
                         ..._viewModel.espacios.map(
                           (espacio) => EspacioTarjeta(
                             espacio: espacio,
-                            onVerDetalle: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => EspacioDetalleScreen(
-                                    espacio: espacio,
-                                    onNavegarMisReservas: widget.onNavegarMisReservas,
-                                  ),
-                                ),
-                              );
-                            },
+                            onVerDetalle: () =>
+                                context.go('/espacios/${espacio.id}'),
                           ),
                         ),
                     ],

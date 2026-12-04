@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_contenedor.dart';
+import '../../core/sesion_viewmodel.dart';
 import '../../core/ui/reserva_tarjeta.dart';
 import '../../core/ui/tema_app.dart';
 import '../viewmodel/mis_reservas_viewmodel.dart';
 
 class MisReservasScreen extends StatefulWidget {
-  const MisReservasScreen({
-    super.key,
-    this.onRefreshRequested,
-  });
-
-  final VoidCallback? onRefreshRequested;
+  const MisReservasScreen({super.key});
 
   @override
   State<MisReservasScreen> createState() => _MisReservasScreenState();
@@ -23,16 +19,11 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
   @override
   void initState() {
     super.initState();
+    final usuarioId = SesionViewModel.instancia.usuario?.id ?? 'u1';
     _viewModel = MisReservasViewModel(
       repository: AppContenedor.instancia.reservasRepository,
+      usuarioId: usuarioId,
     );
-  }
-
-  @override
-  void didUpdateWidget(covariant MisReservasScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    widget.onRefreshRequested?.call();
-    _viewModel.cargarReservas();
   }
 
   @override
@@ -45,6 +36,7 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final esOscuro = theme.brightness == Brightness.dark;
+    final usuario = SesionViewModel.instancia.usuario;
 
     return ListenableBuilder(
       listenable: _viewModel,
@@ -52,6 +44,19 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Mis reservas'),
+            actions: [
+              if (usuario != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Chip(
+                    avatar: const Icon(Icons.person_outline, size: 16),
+                    label: Text(
+                      usuario.nombre,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ),
+            ],
           ),
           body: _viewModel.cargando
               ? const Center(child: CircularProgressIndicator())
@@ -66,14 +71,18 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
                         'Tus reservas solicitadas',
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: esOscuro ? Colors.white : AppColores.colorPrincipalOscuro,
+                          color: esOscuro
+                              ? Colors.white
+                              : AppColores.colorPrincipalOscuro,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Mostrando reservas activas y confirmadas de la demo.',
+                        'Mostrando solo tus reservas activas y confirmadas.',
                         style: TextStyle(
-                          color: esOscuro ? Colors.white70 : AppColores.textoSecundario,
+                          color: esOscuro
+                              ? Colors.white70
+                              : AppColores.textoSecundario,
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -81,7 +90,8 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 40),
                           child: Center(
-                            child: Text('Aún no tienes solicitudes de reserva.'),
+                            child:
+                                Text('Aún no tienes solicitudes de reserva.'),
                           ),
                         )
                       else

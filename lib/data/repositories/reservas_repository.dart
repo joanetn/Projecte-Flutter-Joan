@@ -34,6 +34,16 @@ class ReservasRepository {
         .toList();
   }
 
+  Reserva? obtenerPorId(String id) {
+    final dtos = _reservasService.leerReservas();
+    final todos = _convertir(dtos, _espaciosService, _usuariosService);
+    try {
+      return todos.firstWhere((r) => r.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
   List<Reserva> obtenerTodas() {
     final dtos = _reservasService.leerReservas();
     return _convertir(dtos, _espaciosService, _usuariosService);
