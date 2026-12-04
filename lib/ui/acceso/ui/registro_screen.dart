@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/app_contenedor.dart';
-import '../../core/ui/button.dart';
 import '../../core/ui/dialogo_confirmacion.dart';
 import '../../core/ui/tema_app.dart';
+import 'components/registro/registro_acciones.dart';
+import 'components/registro/registro_campos.dart';
+import 'components/registro/registro_condiciones.dart';
+import 'components/shared/mensaje_formulario.dart';
 
 class RegistroScreen extends StatefulWidget {
   const RegistroScreen({super.key});
@@ -116,10 +119,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
     }
 
     // Alta única en el repositorio
-    repo.registrar(
-      nombre: nombre,
-      correo: correo,
-    );
+    repo.registrar(nombre: nombre, correo: correo);
 
     // Regreso a Acceso con los datos precargados y mensaje de éxito (sin iniciar sesión)
     context.go(
@@ -156,7 +156,9 @@ class _RegistroScreenState extends State<RegistroScreen> {
               Text(
                 'Regístrate',
                 style: theme.textTheme.headlineSmall?.copyWith(
-                  color: esOscuro ? Colors.white : AppColores.colorPrincipalOscuro,
+                  color: esOscuro
+                      ? Colors.white
+                      : AppColores.colorPrincipalOscuro,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -170,71 +172,24 @@ class _RegistroScreenState extends State<RegistroScreen> {
               const SizedBox(height: 24),
 
               if (_mensajeErrorCorreoRepetido != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColores.error.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColores.error),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.error_outline,
-                          color: AppColores.error, size: 22),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _mensajeErrorCorreoRepetido!,
-                          style: const TextStyle(
-                            color: AppColores.error,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                MensajeFormulario(
+                  mensaje: _mensajeErrorCorreoRepetido!,
+                  esError: true,
                 ),
                 const SizedBox(height: 16),
               ],
-
-              TextFormField(
-                controller: _nombreApellidosController,
-                decoration: _decoracion(
-                  context,
-                  'Nombre y apellidos *',
-                  Icons.person_outline,
-                ),
-                validator: _validarNombreApellidos,
+              RegistroCampos(
+                nombreController: _nombreApellidosController,
+                correoController: _correoController,
+                confirmacionCorreoController: _confirmacionCorreoController,
+                validarNombre: _validarNombreApellidos,
+                validarCorreo: _validarCorreo,
+                validarConfirmacionCorreo: _validarConfirmacionCorreo,
               ),
               const SizedBox(height: 16),
-              TextFormField(
-                controller: _correoController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: _decoracion(
-                  context,
-                  'Correo electrónico *',
-                  Icons.email_outlined,
-                ),
-                validator: _validarCorreo,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _confirmacionCorreoController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: _decoracion(
-                  context,
-                  'Confirmación del correo *',
-                  Icons.mark_email_read_outlined,
-                ),
-                validator: _validarConfirmacionCorreo,
-              ),
-              const SizedBox(height: 16),
-
-              // Casilla de condiciones con validación
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: _aceptaCondiciones,
+              RegistroCondiciones(
+                aceptaCondiciones: _aceptaCondiciones,
+                mostrarError: _mostrarErrorCondiciones,
                 onChanged: (valor) {
                   setState(() {
                     _aceptaCondiciones = valor ?? false;
@@ -243,73 +198,14 @@ class _RegistroScreenState extends State<RegistroScreen> {
                     }
                   });
                 },
-                title: const Text(
-                  'Acepto las condiciones de uso y la política de privacidad *',
-                  style: TextStyle(fontSize: 14),
-                ),
               ),
-              if (_mostrarErrorCondiciones)
-                const Padding(
-                  padding: EdgeInsets.only(left: 12, bottom: 8),
-                  child: Text(
-                    'Debes aceptar las condiciones para registrarte',
-                    style: TextStyle(color: AppColores.error, fontSize: 12),
-                  ),
-                ),
-
               const SizedBox(height: 24),
-              Boton(
-                texto: 'Crear cuenta',
-                icono: Icons.person_add_alt_1,
-                ancho: double.infinity,
-                onPressed: _registrar,
-              ),
-              const SizedBox(height: 12),
-              Boton(
-                texto: 'Ya tengo una cuenta',
-                tipo: TipoBoton.texto,
-                onPressed: _volverConConfirmacion,
+              RegistroAcciones(
+                onRegistrar: _registrar,
+                onVolver: _volverConConfirmacion,
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  InputDecoration _decoracion(
-    BuildContext context,
-    String etiqueta,
-    IconData icono, [
-    Widget? sufijo,
-  ]) {
-    final esOscuro = Theme.of(context).brightness == Brightness.dark;
-
-    return InputDecoration(
-      labelText: etiqueta,
-      prefixIcon: Icon(icono),
-      suffixIcon: sufijo,
-      filled: true,
-      fillColor: esOscuro
-          ? const Color.fromRGBO(50, 55, 58, 1)
-          : AppColores.superficieBlanca,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(
-          color: esOscuro ? Colors.transparent : AppColores.bordes,
-        ),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(
-          color: esOscuro ? Colors.transparent : AppColores.bordes,
-        ),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColores.colorSecundario,
-          width: 2,
         ),
       ),
     );

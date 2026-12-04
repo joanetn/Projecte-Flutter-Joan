@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_contenedor.dart';
 import '../../core/sesion_viewmodel.dart';
-import '../../core/ui/reserva_tarjeta.dart';
-import '../../core/ui/tema_app.dart';
 import '../viewmodel/mis_reservas_viewmodel.dart';
+import 'components/listado/mis_reservas_contenido.dart';
 
 class MisReservasScreen extends StatefulWidget {
   const MisReservasScreen({super.key});
@@ -34,8 +33,6 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final esOscuro = theme.brightness == Brightness.dark;
     final usuario = SesionViewModel.instancia.usuario;
 
     return ListenableBuilder(
@@ -60,46 +57,11 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
           ),
           body: _viewModel.cargando
               ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
+              : MisReservasContenido(
+                  reservas: _viewModel.reservas,
                   onRefresh: () async {
                     _viewModel.cargarReservas();
                   },
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Text(
-                        'Tus reservas solicitadas',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: esOscuro
-                              ? Colors.white
-                              : AppColores.colorPrincipalOscuro,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Mostrando solo tus reservas activas y confirmadas.',
-                        style: TextStyle(
-                          color: esOscuro
-                              ? Colors.white70
-                              : AppColores.textoSecundario,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      if (_viewModel.reservas.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 40),
-                          child: Center(
-                            child:
-                                Text('Aún no tienes solicitudes de reserva.'),
-                          ),
-                        )
-                      else
-                        ..._viewModel.reservas.map(
-                          (reserva) => ReservaTarjeta(reserva: reserva),
-                        ),
-                    ],
-                  ),
                 ),
         );
       },

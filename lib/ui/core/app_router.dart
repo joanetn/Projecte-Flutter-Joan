@@ -1,10 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-// import '../../perfil/ui/perfil_screen.dart';
-// import '../sesion_viewmodel.dart';
-// import '../app_contenedor.dart';
-// import 'main_shell_screen.dart';
-// import 'not_found_screen.dart';
 
 import '../acceso/ui/registro_screen.dart';
 import '../acceso/ui/login_screen.dart';
