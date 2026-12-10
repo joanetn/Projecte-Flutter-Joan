@@ -7,8 +7,9 @@ class MisReservasViewModel extends ChangeNotifier {
   MisReservasViewModel({
     required ReservasRepository repository,
     required String usuarioId,
-  })  : _repository = repository,
-        _usuarioId = usuarioId {
+  }) : _repository = repository,
+       _usuarioId = usuarioId {
+    _repository.addListener(cargarReservas);
     cargarReservas();
   }
 
@@ -28,5 +29,11 @@ class MisReservasViewModel extends ChangeNotifier {
     _reservas = _repository.obtenerPorUsuario(_usuarioId);
     _cargando = false;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _repository.removeListener(cargarReservas);
+    super.dispose();
   }
 }

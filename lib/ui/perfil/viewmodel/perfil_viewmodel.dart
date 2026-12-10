@@ -5,8 +5,8 @@ class PerfilViewModel extends ChangeNotifier {
     required bool modoOscuroInicial,
     required double escalaTextoInicial,
     required this.onCambioPreferencias,
-  })  : _modoOscuro = modoOscuroInicial,
-        _escalaTexto = _normalizarEscala(escalaTextoInicial);
+  }) : _modoOscuro = modoOscuroInicial,
+       _escalaTexto = _normalizarEscala(escalaTextoInicial);
 
   // Pasos de escala permitidos (en orden) – 85 %, 100 %, 115 %, 130 %
   static const List<double> pasosEscala = [0.85, 1.0, 1.15, 1.30];

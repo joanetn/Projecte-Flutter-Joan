@@ -4,15 +4,55 @@ import 'package:flutter/material.dart';
 class AppColores {
   AppColores._();
 
-  static const Color fondoPrincipal = Color.fromRGBO(246, 243, 236, 1); // Crema claro
-  static const Color superficieBlanca = Color.fromRGBO(255, 255, 255, 1); // Blanco
-  static const Color colorPrincipal = Color.fromRGBO(54, 76, 92, 1); // Azul pizarra
-  static const Color colorPrincipalOscuro = Color.fromRGBO(35, 51, 62, 1); // Azul pizarra oscuro
-  static const Color colorSecundario = Color.fromRGBO(190, 150, 82, 1); // Mostaza apagado
-  static const Color textoPrincipal = Color.fromRGBO(43, 47, 50, 1); // Gris carbón
-  static const Color textoSecundario = Color.fromRGBO(105, 111, 113, 1); // Gris medio
+  static const Color fondoPrincipal = Color.fromRGBO(
+    246,
+    243,
+    236,
+    1,
+  ); // Crema claro
+  static const Color superficieBlanca = Color.fromRGBO(
+    255,
+    255,
+    255,
+    1,
+  ); // Blanco
+  static const Color colorPrincipal = Color.fromRGBO(
+    54,
+    76,
+    92,
+    1,
+  ); // Azul pizarra
+  static const Color colorPrincipalOscuro = Color.fromRGBO(
+    35,
+    51,
+    62,
+    1,
+  ); // Azul pizarra oscuro
+  static const Color colorSecundario = Color.fromRGBO(
+    190,
+    150,
+    82,
+    1,
+  ); // Mostaza apagado
+  static const Color textoPrincipal = Color.fromRGBO(
+    43,
+    47,
+    50,
+    1,
+  ); // Gris carbón
+  static const Color textoSecundario = Color.fromRGBO(
+    105,
+    111,
+    113,
+    1,
+  ); // Gris medio
   static const Color bordes = Color.fromRGBO(218, 215, 205, 1); // Arena claro
-  static const Color fondoAlternativo = Color.fromRGBO(232, 235, 231, 1); // Gris verdoso muy claro
+  static const Color fondoAlternativo = Color.fromRGBO(
+    232,
+    235,
+    231,
+    1,
+  ); // Gris verdoso muy claro
   static const Color exito = Color.fromRGBO(115, 155, 139, 1); // Verde salvia
   static const Color error = Color.fromRGBO(157, 119, 78, 1); // Marrón suave
 }
@@ -59,7 +99,9 @@ class AppTema {
         backgroundColor: oscuro
             ? const Color.fromRGBO(32, 36, 38, 1)
             : AppColores.fondoPrincipal,
-        foregroundColor: oscuro ? Colors.white : AppColores.colorPrincipalOscuro,
+        foregroundColor: oscuro
+            ? Colors.white
+            : AppColores.colorPrincipalOscuro,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(

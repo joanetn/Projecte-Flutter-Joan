@@ -5,7 +5,7 @@ import '../../../domain/models/espacio.dart';
 
 class EspaciosViewModel extends ChangeNotifier {
   EspaciosViewModel({required EspaciosRepository repository})
-      : _repository = repository {
+    : _repository = repository {
     cargarEspacios();
   }
 

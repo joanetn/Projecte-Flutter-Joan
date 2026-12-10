@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum TipoBoton {
-  principal,
-  secundario,
-  texto,
-}
+enum TipoBoton { principal, secundario, texto }
 
 class Boton extends StatelessWidget {
   const Boton({
@@ -15,10 +11,7 @@ class Boton extends StatelessWidget {
     this.tamanoLetra = 16,
     this.colorFondo,
     this.colorTexto,
-    this.padding = const EdgeInsets.symmetric(
-      horizontal: 20,
-      vertical: 12,
-    ),
+    this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
     this.radio = 8,
     this.icono,
     this.ancho,
@@ -44,10 +37,9 @@ class Boton extends StatelessWidget {
     const colorPrincipalPorDefecto = Color.fromRGBO(190, 150, 82, 1);
     const colorTextoPorDefecto = Color.fromRGBO(255, 255, 255, 1);
     final colorPrincipal = colorFondo ?? colorPrincipalPorDefecto;
-    final colorTextoFinal = colorTexto ??
-        (tipo == TipoBoton.principal
-            ? colorTextoPorDefecto
-            : colorPrincipal);
+    final colorTextoFinal =
+        colorTexto ??
+        (tipo == TipoBoton.principal ? colorTextoPorDefecto : colorPrincipal);
     final style = ButtonStyle(
       backgroundColor: WidgetStatePropertyAll(
         tipo == TipoBoton.principal ? colorPrincipal : Colors.transparent,
@@ -55,9 +47,7 @@ class Boton extends StatelessWidget {
       foregroundColor: WidgetStatePropertyAll(colorTextoFinal),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       padding: WidgetStatePropertyAll(padding),
-      minimumSize: WidgetStatePropertyAll(
-        Size(ancho ?? 0, alto ?? 0),
-      ),
+      minimumSize: WidgetStatePropertyAll(Size(ancho ?? 0, alto ?? 0)),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radio),
@@ -66,9 +56,7 @@ class Boton extends StatelessWidget {
               : BorderSide.none,
         ),
       ),
-      textStyle: WidgetStatePropertyAll(
-        TextStyle(fontSize: tamanoLetra),
-      ),
+      textStyle: WidgetStatePropertyAll(TextStyle(fontSize: tamanoLetra)),
     );
     final accion = habilitado ? onPressed : null;
     final contenido = icono == null
@@ -84,20 +72,20 @@ class Boton extends StatelessWidget {
 
     return switch (tipo) {
       TipoBoton.principal => ElevatedButton(
-          onPressed: accion,
-          style: style,
-          child: contenido,
-        ),
+        onPressed: accion,
+        style: style,
+        child: contenido,
+      ),
       TipoBoton.secundario => OutlinedButton(
-          onPressed: accion,
-          style: style,
-          child: contenido,
-        ),
+        onPressed: accion,
+        style: style,
+        child: contenido,
+      ),
       TipoBoton.texto => TextButton(
-          onPressed: accion,
-          style: style,
-          child: contenido,
-        ),
+        onPressed: accion,
+        style: style,
+        child: contenido,
+      ),
     };
   }
 }

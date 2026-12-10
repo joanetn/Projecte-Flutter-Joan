@@ -63,7 +63,9 @@ class EspacioTarjeta extends StatelessWidget {
                 Text(
                   espacio.descripcion,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: esOscuro ? Colors.white70 : AppColores.textoSecundario,
+                    color: esOscuro
+                        ? Colors.white70
+                        : AppColores.textoSecundario,
                   ),
                 ),
                 const SizedBox(height: 12),

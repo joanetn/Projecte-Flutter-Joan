@@ -9,7 +9,7 @@ import 'app_contenedor.dart';
 /// automáticamente en cada cambio de estado.
 class SesionViewModel extends ChangeNotifier {
   SesionViewModel._({UsuariosRepository? usuariosRepository})
-      : _usuariosRepository = usuariosRepository;
+    : _usuariosRepository = usuariosRepository;
 
   static final SesionViewModel instancia = SesionViewModel._();
 
@@ -50,10 +50,7 @@ class SesionViewModel extends ChangeNotifier {
   /// Intenta autenticar un usuario comprobando credenciales en el repositorio.
   /// Cumple la comprobación (8) del Formulario de Acceso: la validación y la consulta
   /// al repositorio residen en el ViewModel; la pantalla solo muestra resultado y navega.
-  bool intentarAcceso({
-    required String nombre,
-    required String correo,
-  }) {
+  bool intentarAcceso({required String nombre, required String correo}) {
     final nombreLimpio = nombre.trim();
     final correoLimpio = correo.trim();
 

@@ -51,18 +51,14 @@ class _MyAppState extends State<MyApp> {
                 GlobalWidgetsLocalizations.delegate,
                 GlobalCupertinoLocalizations.delegate,
               ],
-              supportedLocales: const [
-                Locale('es', 'ES'),
-                Locale('en', 'US'),
-              ],
+              supportedLocales: const [Locale('es', 'ES'), Locale('en', 'US')],
               theme: AppTema.crearTema(
                 modoOscuro ? Brightness.dark : Brightness.light,
               ),
               builder: (context, child) {
                 return MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(escalaTexto),
-                  ),
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(escalaTexto)),
                   child: child!,
                 );
               },

@@ -15,7 +15,8 @@ class AppContenedor {
   late final EspaciosLocalService espaciosService = EspaciosLocalService();
   late final ReservasLocalService reservasService = ReservasLocalService();
   late final UsuariosLocalService usuariosService = UsuariosLocalService();
-  late final DatosSimuladosService datosSimuladosService = DatosSimuladosService();
+  late final DatosSimuladosService datosSimuladosService =
+      DatosSimuladosService();
 
   late final EspaciosRepository espaciosRepository = EspaciosRepository(
     service: espaciosService,

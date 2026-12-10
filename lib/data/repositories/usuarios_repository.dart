@@ -4,7 +4,7 @@ import '../services/usuarios_local_service.dart';
 
 class UsuariosRepository {
   UsuariosRepository({required UsuariosLocalService service})
-      : _service = service;
+    : _service = service;
 
   final UsuariosLocalService _service;
 
@@ -44,20 +44,12 @@ class UsuariosRepository {
     final correoNorm = correo.trim();
     final nuevoId = 'u${DateTime.now().millisecondsSinceEpoch}';
 
-    final dto = UsuarioDto(
-      id: nuevoId,
-      nombre: nombreNorm,
-      correo: correoNorm,
-    );
+    final dto = UsuarioDto(id: nuevoId, nombre: nombreNorm, correo: correoNorm);
     _service.agregarUsuario(dto);
     return _mapear(dto);
   }
 
   static Usuario _mapear(UsuarioDto dto) {
-    return Usuario(
-      id: dto.id,
-      nombre: dto.nombre,
-      correo: dto.correo,
-    );
+    return Usuario(id: dto.id, nombre: dto.nombre, correo: dto.correo);
   }
 }

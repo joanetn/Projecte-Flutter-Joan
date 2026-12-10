@@ -3,7 +3,7 @@ import '../models/servicio_extra_dto.dart';
 
 class EspaciosLocalService {
   EspaciosLocalService({List<EspacioDto>? espacios})
-      : _espacios = List<EspacioDto>.from(espacios ?? _espaciosDemo);
+    : _espacios = List<EspacioDto>.from(espacios ?? _espaciosDemo);
 
   final List<EspacioDto> _espacios;
 
@@ -21,7 +21,8 @@ class EspaciosLocalService {
     final index = _espacios.indexWhere((e) => e.id == espacioId);
     if (index == -1) return false;
     final espacioActual = _espacios[index];
-    final nuevasOpiniones = List<String>.from(espacioActual.opiniones)..add(opinion);
+    final nuevasOpiniones = List<String>.from(espacioActual.opiniones)
+      ..add(opinion);
     _espacios[index] = EspacioDto(
       id: espacioActual.id,
       nombre: espacioActual.nombre,
@@ -218,7 +219,9 @@ class EspaciosLocalService {
         'Sábado: Cerrado',
         'Domingo: Cerrado',
       ],
-      opiniones: ['Estudio pequeño pero muy práctico y con excelente iluminación.'],
+      opiniones: [
+        'Estudio pequeño pero muy práctico y con excelente iluminación.',
+      ],
       precioHoraCentimos: 1900,
       moneda: 'EUR',
     ),

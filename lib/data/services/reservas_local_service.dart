@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
+
 import '../models/reserva_dto.dart';
 
-class ReservasLocalService {
+class ReservasLocalService extends ChangeNotifier {
   ReservasLocalService({List<ReservaDto>? reservasIniciales})
-      : _reservas = List<ReservaDto>.from(reservasIniciales ?? _reservasDemo);
+    : _reservas = List<ReservaDto>.from(reservasIniciales ?? _reservasDemo);
 
   final List<ReservaDto> _reservas;
 
@@ -10,6 +12,7 @@ class ReservasLocalService {
 
   ReservaDto agregarReserva(ReservaDto reserva) {
     _reservas.add(reserva);
+    notifyListeners();
     return reserva;
   }
 

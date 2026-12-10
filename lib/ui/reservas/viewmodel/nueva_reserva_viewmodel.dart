@@ -58,7 +58,9 @@ class NuevaReservaViewModel extends ChangeNotifier {
 
   int get precioExtrasCentimos {
     return listaExtrasContratados.fold<int>(
-        0, (total, s) => total + s.precioCentimos);
+      0,
+      (total, s) => total + s.precioCentimos,
+    );
   }
 
   int get precioTotalCentimos => precioBaseCentimos + precioExtrasCentimos;
@@ -72,7 +74,9 @@ class NuevaReservaViewModel extends ChangeNotifier {
     }
     _fecha = DateTime(dia.year, dia.month, dia.day);
 
-    _actividad = espacio.actividades.isNotEmpty ? espacio.actividades.first : '';
+    _actividad = espacio.actividades.isNotEmpty
+        ? espacio.actividades.first
+        : '';
     _asistentes = 1;
     _extrasSeleccionados.clear();
 
@@ -99,7 +103,8 @@ class NuevaReservaViewModel extends ChangeNotifier {
     if (_actividad != _actividadInicial) return true;
     if (_fecha.year != _fechaInicial.year ||
         _fecha.month != _fechaInicial.month ||
-        _fecha.day != _fechaInicial.day) return true;
+        _fecha.day != _fechaInicial.day)
+      return true;
     if (_horaInicio != _horaInicioInicial) return true;
     if (_horaFin != _horaFinInicial) return true;
     if (_asistentes != _asistentesInicial) return true;
@@ -343,8 +348,9 @@ class NuevaReservaViewModel extends ChangeNotifier {
   // ── Crear modelo de borrador sin guardar (para Revisión) ──────────
 
   Reserva construirBorradorReserva() {
-    final serviciosNombres =
-        listaExtrasContratados.map((s) => s.nombre).toList();
+    final serviciosNombres = listaExtrasContratados
+        .map((s) => s.nombre)
+        .toList();
 
     final inicio = DateTime(
       _fecha.year,
@@ -353,13 +359,7 @@ class NuevaReservaViewModel extends ChangeNotifier {
       _horaInicio,
       0,
     );
-    final fin = DateTime(
-      _fecha.year,
-      _fecha.month,
-      _fecha.day,
-      _horaFin,
-      0,
-    );
+    final fin = DateTime(_fecha.year, _fecha.month, _fecha.day, _horaFin, 0);
 
     return Reserva(
       id: 'borrador-${DateTime.now().millisecondsSinceEpoch}',

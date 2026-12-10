@@ -4,7 +4,8 @@ import '../models/espacio_dto.dart';
 import '../services/espacios_local_service.dart';
 
 class EspaciosRepository {
-  EspaciosRepository({required EspaciosLocalService service}) : _service = service;
+  EspaciosRepository({required EspaciosLocalService service})
+    : _service = service;
 
   final EspaciosLocalService _service;
 

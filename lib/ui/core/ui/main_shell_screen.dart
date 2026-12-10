@@ -18,8 +18,8 @@ class MainShellScreen extends StatelessWidget {
   void _irARama(int indice) {
     navigationShell.goBranch(
       indice,
-      // Si ya estamos en esa rama, vuelve a la raíz de la misma
-      initialLocation: indice == navigationShell.currentIndex,
+      // Principal vuelve al catálogo raíz, no al formulario de una reserva anterior.
+      initialLocation: indice == navigationShell.currentIndex || indice == 0,
     );
   }
 

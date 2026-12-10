@@ -6,10 +6,14 @@ class EspacioOpinionesCard extends StatelessWidget {
   const EspacioOpinionesCard({
     super.key,
     required this.opiniones,
+    required this.puedeOpinar,
+    required this.mensajeRestriccion,
     required this.onNuevaOpinion,
   });
 
   final List<String> opiniones;
+  final bool puedeOpinar;
+  final String? mensajeRestriccion;
   final VoidCallback onNuevaOpinion;
 
   @override
@@ -31,12 +35,19 @@ class EspacioOpinionesCard extends StatelessWidget {
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 TextButton.icon(
-                  onPressed: onNuevaOpinion,
+                  onPressed: puedeOpinar ? onNuevaOpinion : null,
                   icon: const Icon(Icons.rate_review_outlined, size: 18),
                   label: const Text('Escribir opinión'),
                 ),
               ],
             ),
+            if (mensajeRestriccion != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                mensajeRestriccion!,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 8),
             if (opiniones.isEmpty)
               const Padding(

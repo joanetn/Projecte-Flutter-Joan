@@ -49,17 +49,13 @@ class DialogoConfirmacion extends StatelessWidget {
     final theme = Theme.of(context);
     final esOscuro = theme.brightness == Brightness.dark;
 
-    final colorAccion = esDestructivo ? AppColores.error : AppColores.colorPrincipal;
+    final colorAccion = esDestructivo
+        ? AppColores.error
+        : AppColores.colorPrincipal;
 
     return AlertDialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      icon: Icon(
-        icono,
-        size: 36,
-        color: colorAccion,
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      icon: Icon(icono, size: 36, color: colorAccion),
       title: Text(
         titulo,
         textAlign: TextAlign.center,

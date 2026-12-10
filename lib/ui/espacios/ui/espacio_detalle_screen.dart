@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../domain/models/espacio.dart';
 import '../../core/app_contenedor.dart';
+import '../../core/sesion_viewmodel.dart';
 import '../../core/ui/button.dart';
 import '../viewmodel/espacio_detalle_viewmodel.dart';
 import 'components/detalle/espacio_barra_reserva.dart';
@@ -34,6 +35,8 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
     _viewModel = EspacioDetalleViewModel(
       espacioInicial: widget.espacio,
       repository: AppContenedor.instancia.espaciosRepository,
+      reservasRepository: AppContenedor.instancia.reservasRepository,
+      usuarioIdActual: () => SesionViewModel.instancia.usuario?.id,
     );
   }
 
@@ -49,6 +52,13 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
   }
 
   void _mostrarDialogoNuevaOpinion() {
+    if (!_viewModel.puedeAgregarOpinion) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_viewModel.mensajeRestriccionOpinion)),
+      );
+      return;
+    }
+
     showDialog<void>(
       context: context,
       builder: (ctx) {
@@ -70,16 +80,30 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
             Boton(
               texto: 'Publicar',
               onPressed: () {
-                if (_opinionController.text.trim().isNotEmpty) {
-                  _viewModel.agregarOpinion(_opinionController.text.trim());
-                  _opinionController.clear();
+                final opinion = _opinionController.text.trim();
+                if (opinion.isEmpty) return;
+
+                if (!_viewModel.agregarOpinion(opinion)) {
                   Navigator.of(ctx).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Opinión añadida correctamente.'),
+                    SnackBar(
+                      content: Text(
+                        _viewModel.puedeAgregarOpinion
+                            ? 'No se pudo guardar la opinión.'
+                            : _viewModel.mensajeRestriccionOpinion,
+                      ),
                     ),
                   );
+                  return;
                 }
+
+                _opinionController.clear();
+                Navigator.of(ctx).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Opinión añadida correctamente.'),
+                  ),
+                );
               },
             ),
           ],
@@ -120,9 +144,19 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
               ],
               EspacioCondicionesCard(espacio: espacio),
               const SizedBox(height: 14),
-              EspacioOpinionesCard(
-                opiniones: espacio.opiniones,
-                onNuevaOpinion: _mostrarDialogoNuevaOpinion,
+              ListenableBuilder(
+                listenable: SesionViewModel.instancia,
+                builder: (context, _) {
+                  final puedeOpinar = _viewModel.puedeAgregarOpinion;
+                  return EspacioOpinionesCard(
+                    opiniones: espacio.opiniones,
+                    puedeOpinar: puedeOpinar,
+                    mensajeRestriccion: puedeOpinar
+                        ? null
+                        : _viewModel.mensajeRestriccionOpinion,
+                    onNuevaOpinion: _mostrarDialogoNuevaOpinion,
+                  );
+                },
               ),
             ],
           ),
